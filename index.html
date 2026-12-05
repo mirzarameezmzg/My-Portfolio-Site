@@ -215,13 +215,13 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 /* Cinematic mobile V2 — existing portrait, native aspect ratio, mobile only */
 @media(max-width:700px){
  .hero{--hero-mobile-bg:#0c1525;background:var(--hero-mobile-bg)}
- .portrait{height:clamp(315px,94vw,550px);background:
+ .portrait{height:clamp(390px,112vw,620px);background:
  radial-gradient(ellipse 87% 53% at 52% 59%,#b86330 0%,#74412e 42%,transparent 95%),
  radial-gradient(ellipse 95% 75% at 50% 4%,#123956 0%,#10243a 41%,transparent 90%),
  var(--hero-mobile-bg)}
- .portrait img,.portrait video{inset:-9px auto auto 50%;width:69%;max-width:none;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;object-position:center top;mask-image:linear-gradient(90deg,transparent 0%,#000 19%,#000 81%,transparent 100%);filter:none}
+ .portrait img,.portrait video{inset:0 auto auto 50%;width:69%;max-width:none;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;object-position:center top;mask-image:linear-gradient(90deg,transparent 0%,#000 19%,#000 81%,transparent 100%);filter:none}
  .portrait::after{background:linear-gradient(180deg,var(--hero-mobile-bg),transparent 7%),linear-gradient(0deg,var(--hero-mobile-bg) 0%,#0c1525c0 5%,#0c15252a 12%,transparent 21%)}
- .hero-copy{margin-top:-30px;padding-bottom:18px}
+ .hero-copy{margin-top:0;padding-bottom:18px}
  .hero-name,.hero-name>span{color:#fff}
  .hero-name{font-size:clamp(39px,11.25vw,54px);line-height:1.04;letter-spacing:-.035em}
  h1 [lang=ur]{color:#f58b38;font-size:clamp(21px,6vw,27px);line-height:1.4;margin:-2px 0 12px}
