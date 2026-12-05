@@ -244,27 +244,29 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 .portrait{background:none}
 .portrait::after{background:none}
 .portrait img,.portrait video{filter:none;mix-blend-mode:normal;transition:none;
- mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 76%,transparent 100%),linear-gradient(180deg,#000 0%,#000 76%,transparent 100%);
+ mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,#000 0%,#000 88%,transparent 100%);
  mask-composite:intersect}
 .portrait video{opacity:1;visibility:hidden}
 .portrait video.ready{visibility:visible}
 .portrait:has(video.ready) img{visibility:hidden}
 @media(min-width:701px){
  .hero{background:
- linear-gradient(0deg,var(--hero-base) 0%,transparent 27%),
- radial-gradient(ellipse 37% 69% at 81% 58%,#a65c35 0%,#66402f 48%,transparent 100%),
+ linear-gradient(0deg,var(--hero-base) 0%,transparent 16%),
+ radial-gradient(ellipse 44% 65% at 81% 68%,#b56a3d 0%,#704531 48%,transparent 100%),
+ radial-gradient(ellipse 22% 35% at 57% 74%,#183e59 0%,transparent 100%),
  radial-gradient(ellipse 44% 90% at 72% 0%,#12334f 0%,#14263a 42%,transparent 100%),
  var(--hero-base)}
 }
 @media(max-width:700px){
  .hero{--hero-base:#0c1525;background:
- linear-gradient(0deg,var(--hero-base) 0%,transparent 60%),
- radial-gradient(ellipse 65% 29% at 78% 29%,#9d502b 0%,#67402f 40%,transparent 100%),
- radial-gradient(ellipse 60% 29% at 22% 29%,#8d4e31 0%,#51362c 43%,transparent 100%),
+ linear-gradient(0deg,var(--hero-base) 0%,transparent 42%),
+ radial-gradient(ellipse 65% 32% at 78% 34%,#b56a3d 0%,#67402f 40%,transparent 100%),
+ radial-gradient(ellipse 60% 32% at 22% 34%,#a45b36 0%,#51362c 43%,transparent 100%),
+ radial-gradient(ellipse 38% 19% at 30% 41%,#173b58 0%,transparent 100%),
  radial-gradient(ellipse 90% 39% at 50% 2%,#163b59 0%,#142d47 42%,transparent 100%),
  var(--hero-base)}
- .portrait{mask-image:linear-gradient(180deg,#000 0%,#000 74%,transparent 100%)}
- .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 5%,#000 100%);mask-composite:intersect}
+ .portrait{mask-image:linear-gradient(180deg,#000 0%,#000 88%,transparent 100%)}
+ .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 13%,#000 87%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 5%,#000 100%);mask-composite:intersect}
 }
 @media(prefers-reduced-motion:reduce){.portrait video{visibility:hidden!important}.portrait:has(video.ready) img{visibility:visible}}
 
