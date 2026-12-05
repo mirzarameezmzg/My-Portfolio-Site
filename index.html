@@ -167,6 +167,46 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 .contact-form textarea{resize:vertical}
 .contact-form :is(input,textarea):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .contact-form button{justify-self:start;margin-top:4px}
+
+/* Mobile reference layout: preserve desktop styles and approved identity. */
+@media (max-width:700px){
+ html{scroll-padding-top:76px}
+ .masthead{position:sticky;top:0;z-index:10;background:var(--bg)}
+ .head{min-height:60px;position:relative;flex-wrap:nowrap;padding-block:7px;gap:12px}
+ .brand{width:138px}
+ #menu{min-height:44px;border-radius:999px;padding:7px 19px;background:var(--mint);color:#10251e;border-color:var(--mint);font-size:.88rem}
+ .head nav{position:absolute;top:100%;left:0;right:0;background:var(--bg);border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:0 12px 24px #0005;padding:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
+ .head nav a{min-height:44px;padding-inline:8px}
+ .head nav[hidden]{display:none!important}
+ .hero{background:var(--bg)}
+ .hero-grid{width:100%;display:flex;flex-direction:column;align-items:stretch;min-height:0}
+ .portrait{order:0;position:relative;inset:auto;width:100%;height:clamp(270px,84vw,455px);margin:0;background:radial-gradient(ellipse 100% 70% at 48% 66%,#754428 0%,#472b24 45%,transparent 100%),radial-gradient(ellipse 95% 70% at 50% 0%,#142a40 0%,transparent 85%),var(--bg)}
+ .portrait img,.portrait video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;mask-image:none}
+ .portrait::after{background:linear-gradient(180deg,var(--bg) 0%,transparent 13%),linear-gradient(0deg,var(--bg) 0%,#101822e0 8%,transparent 36%)}
+ #hero-motion{top:12px;right:14px;bottom:auto}
+ .hero-copy{order:1;width:auto;max-width:none;margin:-36px 18px 0;padding:0 0 20px;container-type:inline-size}
+ .hero-name{white-space:normal;font-size:clamp(36px,11vw,62px);line-height:1.03;letter-spacing:-.045em}
+ .hero-name>span{display:block}
+ h1 [lang=ur]{font-size:clamp(24px,7vw,34px);line-height:1.65;margin-bottom:9px}
+ .hero-title{font-size:clamp(15px,4.25vw,20px);line-height:1.4}
+ .hero-description{font-size:.92rem;line-height:1.55;margin:10px 0 15px;max-width:50ch}
+ .hero-copy .actions{gap:8px}
+ .hero-copy .button{min-height:44px;border-radius:999px;font-size:.86rem;padding-inline:13px;white-space:nowrap;gap:6px}
+ .hero-copy .socials{margin-top:6px;gap:4px 12px}
+ .hero-copy .social{font-size:.8rem;min-height:44px}
+ .showcase{padding:8px 0}
+ .strip-head{margin-bottom:0}
+ .strip a{min-height:44px;font-size:1rem}
+ .strip-set{gap:24px;padding-inline:18px}
+ .section{padding-block:44px}
+ .contact-form{padding:14px}
+}
+@media (max-width:359px){
+ .hero-copy{margin-inline:14px}
+ .hero-copy .button{font-size:.8rem;padding-inline:10px}
+ .hero-copy .socials{gap:4px 9px}
+}
+
 </style></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header class="masthead" id="home"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
