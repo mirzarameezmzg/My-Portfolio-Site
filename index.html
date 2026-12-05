@@ -170,7 +170,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 
 /* Mobile reference layout: preserve desktop styles and approved identity. */
 @media (max-width:700px){
- html{scroll-padding-top:76px}
+ html{scroll-padding-top:72px}
  .masthead{position:sticky;top:0;z-index:10;background:var(--bg)}
  .head{min-height:60px;position:relative;flex-wrap:nowrap;padding-block:7px;gap:12px}
  .brand{width:138px}
@@ -180,11 +180,14 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  .head nav[hidden]{display:none!important}
  .hero{background:var(--bg)}
  .hero-grid{width:100%;display:flex;flex-direction:column;align-items:stretch;min-height:0}
- .portrait{order:0;position:relative;inset:auto;width:100%;height:clamp(270px,84vw,455px);margin:0;background:radial-gradient(ellipse 100% 70% at 48% 66%,#754428 0%,#472b24 45%,transparent 100%),radial-gradient(ellipse 95% 70% at 50% 0%,#142a40 0%,transparent 85%),var(--bg)}
- .portrait img,.portrait video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;mask-image:none}
- .portrait::after{background:linear-gradient(180deg,var(--bg) 0%,transparent 13%),linear-gradient(0deg,var(--bg) 0%,#101822e0 8%,transparent 36%)}
+ .portrait{order:0;position:relative;inset:auto;width:100%;height:clamp(275px,83vw,455px);margin:0;isolation:isolate;background:radial-gradient(ellipse 94% 66% at 79% 58%,#805033 0%,#50312a 44%,transparent 92%),radial-gradient(ellipse 92% 72% at 19% 12%,#1d344a 0%,transparent 86%),var(--bg)}
+ .portrait img,.portrait video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 13%;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+ .portrait video{visibility:visible;opacity:0;pointer-events:none}
+ .portrait video.ready{opacity:1}
+ @media (prefers-reduced-motion:no-preference){.portrait video{transition:opacity .28s ease-out}}
+ .portrait::after{background:linear-gradient(180deg,var(--bg) 0%,transparent 16%),linear-gradient(0deg,var(--bg) 0%,#101822bf 12%,transparent 37%)}
  #hero-motion{top:12px;right:14px;bottom:auto}
- .hero-copy{order:1;width:auto;max-width:none;margin:-36px 18px 0;padding:0 0 20px;container-type:inline-size}
+ .hero-copy{order:1;width:auto;max-width:none;margin:-30px 18px 0;padding:0 0 18px;container-type:inline-size}
  .hero-name{white-space:normal;font-size:clamp(36px,11vw,62px);line-height:1.03;letter-spacing:-.045em}
  .hero-name>span{display:block}
  h1 [lang=ur]{font-size:clamp(24px,7vw,34px);line-height:1.65;margin-bottom:9px}
@@ -208,8 +211,8 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 }
 
 </style></head>
-<body><a class="skip" href="#content">Skip to content</a>
-<header class="masthead" id="home"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
+<body id="home"><a class="skip" href="#content">Skip to content</a>
+<header class="masthead"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
 <button id="menu" class="motion" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Menu</button><nav id="main-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#services">Services</a><a href="#projects">Projects</a><a href="#expertise">Expertise</a><a href="#experience">Experience</a><a href="#contact">Contact</a><a href="#about">About</a></nav></div></header>
 <main id="content">
 <section class="hero" aria-labelledby="hero-title"><div class="shell hero-grid">
