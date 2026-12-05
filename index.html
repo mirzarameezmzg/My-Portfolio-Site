@@ -210,6 +210,26 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  .hero-copy .socials{gap:4px 9px}
 }
 
+
+/* Cinematic mobile V2 — existing portrait, native aspect ratio, mobile only */
+@media(max-width:700px){
+ .hero{--hero-mobile-bg:#0c1525;background:var(--hero-mobile-bg)}
+ .portrait{height:clamp(315px,94vw,550px);background:
+ radial-gradient(ellipse 87% 53% at 52% 59%,#b86330 0%,#74412e 42%,transparent 95%),
+ radial-gradient(ellipse 95% 75% at 50% 4%,#123956 0%,#10243a 41%,transparent 90%),
+ var(--hero-mobile-bg)}
+ .portrait img,.portrait video{inset:-9px auto auto 50%;width:69%;max-width:none;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;object-position:center top;mask-image:linear-gradient(90deg,transparent 0%,#000 19%,#000 81%,transparent 100%);filter:brightness(1.025) contrast(1.035) saturate(1.16)}
+ .portrait::after{background:linear-gradient(180deg,var(--hero-mobile-bg),transparent 7%),linear-gradient(0deg,var(--hero-mobile-bg) 0%,#0c1525c0 5%,#0c15252a 12%,transparent 21%)}
+ .hero-copy{margin-top:-30px;padding-bottom:18px}
+ .hero-name,.hero-name>span{color:#fff}
+ .hero-name{font-size:clamp(39px,11.25vw,54px);line-height:1.04;letter-spacing:-.035em}
+ h1 [lang=ur]{color:#f58b38;font-size:clamp(21px,6vw,27px);line-height:1.65;margin:4px 0 12px}
+ .hero-title{line-height:1.42}
+ .hero-description{line-height:1.58}
+ .hero-copy .button{padding-inline:9px}
+ .head nav{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+}
+
 </style></head>
 <body id="home"><a class="skip" href="#content">Skip to content</a>
 <header class="masthead"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
@@ -279,6 +299,14 @@ document.addEventListener('keydown', event => {
 });
 mobile.addEventListener('change', () => setMenu(false));
 setMenu(false);
+
+document.addEventListener('click', event => {
+  if (!mobile.matches || navigation.hidden || menu.contains(event.target) || navigation.contains(event.target)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  setMenu(false);
+  menu.focus({preventScroll:true});
+}, true);
 
 const video = document.querySelector('.portrait video');
 const videoButton = document.getElementById('hero-motion');
