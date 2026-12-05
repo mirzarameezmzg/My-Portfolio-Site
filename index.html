@@ -258,12 +258,12 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 }
 
 
-/* A short, non-blocking brand reveal on the first visit in this tab. */
+/* A short, non-blocking brand reveal on the each homepage load. */
 .brand-intro[hidden]{display:none}
-.brand-intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;isolation:isolate;pointer-events:none;background:#0c1525;animation:brand-intro-exit .96s ease both}
+.brand-intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;isolation:isolate;pointer-events:none;background:#0c1525;animation:brand-intro-exit 1.45s ease both}
 .brand-intro-stage{position:relative;display:grid;place-items:center;width:min(76vw,350px);isolation:isolate}
 .brand-intro-stage::before{content:"";position:absolute;inset:-55% -25%;z-index:-1;background:radial-gradient(ellipse at center,#254439a8,transparent 69%);animation:brand-intro-logo .65s cubic-bezier(.2,.7,.25,1) both}
-.brand-intro-logo{display:block;width:100%;height:auto;mix-blend-mode:screen;animation:brand-intro-logo .65s cubic-bezier(.2,.7,.25,1) both}
+.brand-intro-logo{display:block;width:100%;height:auto;animation:brand-intro-logo .65s cubic-bezier(.2,.7,.25,1) both}
 .brand-intro-stage::after{content:"";position:absolute;bottom:0;width:76%;height:1px;background:linear-gradient(90deg,transparent,var(--mint),transparent);transform-origin:center;animation:brand-intro-line .66s ease-out both}
 .brand-intro-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:8px 15px;border:1px solid #70888e;border-radius:999px;color:var(--ink);background:#101822;font:inherit;pointer-events:auto}
 .brand-intro-skip:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
@@ -273,21 +273,14 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 @media(prefers-reduced-motion:reduce){.brand-intro{display:none!important}}
 </style></head>
 <body id="home"><div class="brand-intro" id="brand-intro" hidden>
-  <div class="brand-intro-stage" aria-hidden="true"><img class="brand-intro-logo" src="assets/mirza-rameez-logo.webp" width="960" height="320" alt=""></div>
+  <div class="brand-intro-stage" aria-hidden="true"><img class="brand-intro-logo" src="assets/mirza-rameez-logo-transparent.webp" width="960" height="320" alt=""></div>
   <button class="brand-intro-skip" type="button">Skip intro</button>
 </div>
 <script>
 (() => {
   const intro = document.getElementById('brand-intro');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const key = 'mr-portfolio-intro-seen';
   if (motion.matches || location.hash) return;
-  try {
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-  } catch {
-    // The timer still clears the reveal if session storage is unavailable.
-  }
   const skip = intro.querySelector('button');
   function dismiss() {
     const restoreFocus = document.activeElement === skip;
@@ -304,7 +297,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
   function onFocus(event) {
     if (!intro.contains(event.target)) dismiss();
   }
-  const timeout = setTimeout(dismiss, 1100);
+  const timeout = setTimeout(dismiss, 1650);
   intro.addEventListener('animationend', event => {
     if (event.target === intro) dismiss();
   });
@@ -316,7 +309,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 })();
 </script>
 <a class="skip" href="#content">Skip to content</a>
-<header class="masthead"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
+<header class="masthead"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo-transparent.webp" width="960" height="320" alt="Mirza Rameez home"></a>
 <button id="menu" class="motion" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Menu</button><nav id="main-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#services">Services</a><a href="#projects">Projects</a><a href="#expertise">Expertise</a><a href="#experience">Experience</a><a href="https://mirzarameezpk.wordpress.com/">Blog</a><a href="#about">About</a><a href="#contact" class="nav-contact">Contact</a></nav></div></header>
 <main id="content">
 <section class="hero" aria-labelledby="hero-title"><div class="shell hero-grid">
