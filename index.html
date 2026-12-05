@@ -37,8 +37,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .hero-copy a{pointer-events:auto}
 h1{line-height:1.05;font-weight:740}
 .hero-name{display:block;white-space:nowrap;font-family:Portfolio Display,Arial,sans-serif;font-weight:700;font-size:clamp(32px,5.75vw,82px);font-size:min(86px,14cqi);letter-spacing:-.035em}
-.hero-name>span{color:var(--mint)}
-h1 [lang=ur]{display:block;width:max-content;font-size:clamp(29px,3.7vw,51px);line-height:1.95;margin-bottom:clamp(10px,1.2vw,17px)}
+.hero-name,.hero-name>span{color:#ffffff}
+h1 [lang=ur]{color:#f58b38;display:block;width:max-content;font-size:clamp(29px,3.7vw,51px);line-height:1.95;margin-bottom:clamp(10px,1.2vw,17px)}
 .hero-title{font-weight:700;font-size:clamp(17px,1.8vw,24px);line-height:1.4}
 .hero-title span{color:var(--sub);font-size:.86em;font-weight:550}
 .hero-description{margin:16px 0 20px;max-width:44ch;color:var(--sub)}
@@ -232,11 +232,30 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 
 
 /* Header navigation: blog and prominent contact CTA. */
-.head nav a.nav-contact{background:#f58b38;color:#17212c;font-weight:700;padding-inline:17px;border-radius:999px;justify-content:center;white-space:nowrap}
-.head nav a.nav-contact:hover{background:#ffab67;color:#17212c}
-.head nav a.nav-contact:focus-visible{outline-color:#f58b38}
+.head nav a.nav-contact{background:var(--mint);color:#10251e;font-weight:700;padding-inline:17px;border-radius:999px;justify-content:center;white-space:nowrap}
+.head nav a.nav-contact:hover{background:#c2f6e4;color:#10251e}
+.head nav a.nav-contact:focus-visible{outline-color:var(--mint)}
 @media(min-width:701px){.head nav{align-items:center;column-gap:clamp(8px,1.25vw,18px)}}
 @media(max-width:700px){.head nav a.nav-contact{margin-block:3px}}
+
+
+/* Hero color consistency and soft cinematic background. */
+@media(min-width:701px){
+ .hero{background:
+ radial-gradient(ellipse 32% 56% at 80% 63%,#b56436 0%,#70422f 44%,transparent 100%),
+ radial-gradient(ellipse 36% 70% at 70% 7%,#123956 0%,#14283c 43%,transparent 100%),
+ #101822}
+ .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 75%,transparent 100%)}
+ .portrait::after{background:linear-gradient(0deg,#101822 0%,#10182270 6%,transparent 19%)}
+}
+@media(max-width:700px){
+ .portrait{background:
+ radial-gradient(ellipse 66% 44% at 70% 58%,#c6652c 0%,#925032 36%,transparent 100%),
+ radial-gradient(ellipse 65% 44% at 28% 60%,#a75c35 0%,#694035 38%,transparent 100%),
+ radial-gradient(ellipse 90% 62% at 50% 8%,#123956 0%,#142d47 48%,transparent 100%),
+ var(--hero-mobile-bg)}
+ .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%)}
+}
 
 </style></head>
 <body id="home"><a class="skip" href="#content">Skip to content</a>
