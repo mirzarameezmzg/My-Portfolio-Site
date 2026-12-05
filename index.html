@@ -163,7 +163,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 }
  .contact-form{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px;min-width:0}
 .contact-form label{font-weight:650}
-.contact-form input,.contact-form textarea{min-width:0;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid #647a80;border-radius:6px;padding:9px}
+.contact-form input,.contact-form select,.contact-form textarea{min-width:0;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid #647a80;border-radius:6px;padding:9px}
 .contact-form textarea{resize:vertical}
 .contact-form :is(input,textarea):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .contact-form button{justify-self:start;margin-top:4px}
@@ -193,6 +193,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 <p id="contact-instructions">Complete the fields to open a draft in your email app. Review and send it there.</p>
 <label for="inquiry-name">Name</label><input id="inquiry-name" name="name" autocomplete="name" required maxlength="80">
 <label for="inquiry-email">Email</label><input id="inquiry-email" name="email" type="email" autocomplete="email" required maxlength="160">
+<label for="inquiry-category">Inquiry category</label><select id="inquiry-category" name="category" required><option value="">Select a category</option><option>Website development</option><option>Technical writing</option><option>B2B sourcing</option><option>Other</option></select>
 <label for="inquiry-message">Message</label><textarea id="inquiry-message" name="message" required minlength="10" maxlength="1000" rows="4"></textarea>
 <button class="button primary" type="submit" aria-describedby="contact-instructions">Open email draft</button>
 </form><ul class="inquiries" aria-label="Inquiry categories"><li id="inquiry-web"><a href="https://www.linkedin.com/in/mirzarameezpk/">AI-Assisted Web Development <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-writing"><a href="https://www.fiverr.com/mirza_rameez/">Technical Writing &amp; Documentation <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-automation"><a href="https://www.linkedin.com/in/mirzarameezpk/">AI Automation &amp; Digital Solutions <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-sourcing"><a href="https://www.linkedin.com/in/mirzarameezpk/">B2B Sourcing &amp; Market Research <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-branding"><a href="https://www.fiverr.com/mirza_rameez/">Professional Branding <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-commerce"><a href="https://www.linkedin.com/in/mirzarameezpk/">E-Commerce Development <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li><li id="inquiry-collab"><a href="https://www.linkedin.com/in/mirzarameezpk/">Professional Collaboration <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></li></ul></div></div></section>
@@ -300,8 +301,9 @@ contactForm.addEventListener('submit', event => {
   message.setCustomValidity(message.value.trim().length >= 10 ? '' : 'Enter at least 10 characters.');
   if (!contactForm.reportValidity()) return;
   const email = contactForm.elements.email.value.trim();
-  const subject = encodeURIComponent('Portfolio inquiry');
-  const body = encodeURIComponent([`Name: ${name.value.trim()}`, `Email: ${email}`, '', message.value.trim()].join('\r\n'));
+  const category = contactForm.elements.category.value;
+  const subject = encodeURIComponent(`Portfolio inquiry: ${category}`);
+  const body = encodeURIComponent([`Name: ${name.value.trim()}`, `Email: ${email}`, `Inquiry category: ${category}`, '', message.value.trim()].join('\r\n'));
   location.href = `mailto:Mirzarameez.mzg@gmail.com?subject=${subject}&body=${body}`;
 });
 contactForm.addEventListener('input', event => event.target.setCustomValidity(''));
