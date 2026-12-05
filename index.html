@@ -263,7 +263,8 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  radial-gradient(ellipse 60% 29% at 22% 29%,#8d4e31 0%,#51362c 43%,transparent 100%),
  radial-gradient(ellipse 90% 39% at 50% 2%,#163b59 0%,#142d47 42%,transparent 100%),
  var(--hero-base)}
- .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 5%,#000 60%,transparent 84%);mask-composite:intersect}
+ .portrait{mask-image:linear-gradient(180deg,#000 0%,#000 74%,transparent 100%)}
+ .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 5%,#000 100%);mask-composite:intersect}
 }
 @media(prefers-reduced-motion:reduce){.portrait video{visibility:hidden!important}.portrait:has(video.ready) img{visibility:visible}}
 
