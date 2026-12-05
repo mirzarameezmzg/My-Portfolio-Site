@@ -230,10 +230,18 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  .head nav{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
 }
 
+
+/* Header navigation: blog and prominent contact CTA. */
+.head nav a.nav-contact{background:#f58b38;color:#17212c;font-weight:700;padding-inline:17px;border-radius:999px;justify-content:center;white-space:nowrap}
+.head nav a.nav-contact:hover{background:#ffab67;color:#17212c}
+.head nav a.nav-contact:focus-visible{outline-color:#f58b38}
+@media(min-width:701px){.head nav{align-items:center;column-gap:clamp(8px,1.25vw,18px)}}
+@media(max-width:700px){.head nav a.nav-contact{margin-block:3px}}
+
 </style></head>
 <body id="home"><a class="skip" href="#content">Skip to content</a>
 <header class="masthead"><div class="shell head"><a href="#home" class="brand"><img src="assets/mirza-rameez-logo.webp" width="960" height="320" alt="Mirza Rameez home"></a>
-<button id="menu" class="motion" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Menu</button><nav id="main-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#services">Services</a><a href="#projects">Projects</a><a href="#expertise">Expertise</a><a href="#experience">Experience</a><a href="#contact">Contact</a><a href="#about">About</a></nav></div></header>
+<button id="menu" class="motion" type="button" aria-expanded="false" aria-controls="main-nav" hidden>Menu</button><nav id="main-nav" aria-label="Main navigation"><a href="#home">Home</a><a href="#services">Services</a><a href="#projects">Projects</a><a href="#expertise">Expertise</a><a href="#experience">Experience</a><a href="https://mirzarameezpk.wordpress.com/">Blog</a><a href="#about">About</a><a href="#contact" class="nav-contact">Contact</a></nav></div></header>
 <main id="content">
 <section class="hero" aria-labelledby="hero-title"><div class="shell hero-grid">
 <div class="hero-copy"><h1 id="hero-title"><span class="hero-name">Mirza <span>Rameez</span></span> <span lang="ur" dir="rtl">مرزا رمیض</span></h1>
@@ -283,8 +291,9 @@ function setMenu(open) {
 }
 menu.addEventListener('click', () => setMenu(navigation.hidden));
 navigation.addEventListener('click', event => {
-  if (!mobile.matches || !event.target.closest('a')) return;
-  const section = document.getElementById(event.target.hash.slice(1));
+  const link = event.target.closest('a');
+  if (!mobile.matches || !link) return;
+  const section = link.getAttribute('href').startsWith('#') ? document.getElementById(link.hash.slice(1)) : null;
   setMenu(false);
   if (section) {
     section.tabIndex = -1;
