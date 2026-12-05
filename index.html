@@ -184,7 +184,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  .portrait img,.portrait video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 13%;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
  .portrait video{visibility:visible;opacity:0;pointer-events:none}
  .portrait video.ready{opacity:1}
- @media (prefers-reduced-motion:no-preference){.portrait video{transition:opacity .28s ease-out}}
+
  .portrait::after{background:linear-gradient(180deg,var(--bg) 0%,transparent 16%),linear-gradient(0deg,var(--bg) 0%,#101822bf 12%,transparent 37%)}
  #hero-motion{top:12px;right:14px;bottom:auto}
  .hero-copy{order:1;width:auto;max-width:none;margin:-30px 18px 0;padding:0 0 18px;container-type:inline-size}
@@ -218,7 +218,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  radial-gradient(ellipse 87% 53% at 52% 59%,#b86330 0%,#74412e 42%,transparent 95%),
  radial-gradient(ellipse 95% 75% at 50% 4%,#123956 0%,#10243a 41%,transparent 90%),
  var(--hero-mobile-bg)}
- .portrait img,.portrait video{inset:-9px auto auto 50%;width:69%;max-width:none;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;object-position:center top;mask-image:linear-gradient(90deg,transparent 0%,#000 19%,#000 81%,transparent 100%);filter:brightness(1.025) contrast(1.035) saturate(1.16)}
+ .portrait img,.portrait video{inset:-9px auto auto 50%;width:69%;max-width:none;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;object-position:center top;mask-image:linear-gradient(90deg,transparent 0%,#000 19%,#000 81%,transparent 100%);filter:none}
  .portrait::after{background:linear-gradient(180deg,var(--hero-mobile-bg),transparent 7%),linear-gradient(0deg,var(--hero-mobile-bg) 0%,#0c1525c0 5%,#0c15252a 12%,transparent 21%)}
  .hero-copy{margin-top:-30px;padding-bottom:18px}
  .hero-name,.hero-name>span{color:#fff}
@@ -239,24 +239,33 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 @media(max-width:700px){.head nav a.nav-contact{margin-block:3px}}
 
 
-/* Hero color consistency and soft cinematic background. */
+/* Hero media reset: native video colors and continuous edge blending. */
+.hero{--hero-base:#101822}
+.portrait{background:none}
+.portrait::after{background:none}
+.portrait img,.portrait video{filter:none;mix-blend-mode:normal;transition:none;
+ mask-image:linear-gradient(90deg,transparent 0%,#000 22%,#000 76%,transparent 100%),linear-gradient(180deg,#000 0%,#000 76%,transparent 100%);
+ mask-composite:intersect}
+.portrait video{opacity:1;visibility:hidden}
+.portrait video.ready{visibility:visible}
+.portrait:has(video.ready) img{visibility:hidden}
 @media(min-width:701px){
  .hero{background:
- radial-gradient(ellipse 32% 56% at 80% 63%,#b56436 0%,#70422f 44%,transparent 100%),
- radial-gradient(ellipse 36% 70% at 70% 7%,#123956 0%,#14283c 43%,transparent 100%),
- #101822}
- .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 75%,transparent 100%)}
- .portrait::after{background:linear-gradient(0deg,#101822 0%,#10182270 6%,transparent 19%)}
+ linear-gradient(0deg,var(--hero-base) 0%,transparent 27%),
+ radial-gradient(ellipse 37% 69% at 81% 58%,#a65c35 0%,#66402f 48%,transparent 100%),
+ radial-gradient(ellipse 44% 90% at 72% 0%,#12334f 0%,#14263a 42%,transparent 100%),
+ var(--hero-base)}
 }
 @media(max-width:700px){
- .portrait{background:
- radial-gradient(ellipse 66% 44% at 70% 58%,#c6652c 0%,#925032 36%,transparent 100%),
- radial-gradient(ellipse 65% 44% at 28% 60%,#a75c35 0%,#694035 38%,transparent 100%),
- radial-gradient(ellipse 90% 62% at 50% 8%,#123956 0%,#142d47 48%,transparent 100%),
- var(--hero-mobile-bg)}
- .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%)}
+ .hero{--hero-base:#0c1525;background:
+ linear-gradient(0deg,var(--hero-base) 0%,transparent 60%),
+ radial-gradient(ellipse 65% 29% at 78% 29%,#9d502b 0%,#67402f 40%,transparent 100%),
+ radial-gradient(ellipse 60% 29% at 22% 29%,#8d4e31 0%,#51362c 43%,transparent 100%),
+ radial-gradient(ellipse 90% 39% at 50% 2%,#163b59 0%,#142d47 42%,transparent 100%),
+ var(--hero-base)}
+ .portrait img,.portrait video{mask-image:linear-gradient(90deg,transparent 0%,#000 24%,#000 76%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 5%,#000 60%,transparent 84%);mask-composite:intersect}
 }
-
+@media(prefers-reduced-motion:reduce){.portrait video{visibility:hidden!important}.portrait:has(video.ready) img{visibility:visible}}
 
 /* A short, non-blocking brand reveal on the each homepage load. */
 .brand-intro[hidden]{display:none}
