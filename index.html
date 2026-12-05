@@ -270,20 +270,29 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 
 /* A short, non-blocking brand reveal on the each homepage load. */
 .brand-intro[hidden]{display:none}
-.brand-intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;isolation:isolate;pointer-events:none;background:#0c1525;animation:brand-intro-exit 1.45s ease both}
-.brand-intro-stage{position:relative;display:grid;place-items:center;width:min(76vw,350px);isolation:isolate}
-.brand-intro-stage::before{content:"";position:absolute;inset:-55% -25%;z-index:-1;background:radial-gradient(ellipse at center,#254439a8,transparent 69%);animation:brand-intro-logo .65s cubic-bezier(.2,.7,.25,1) both}
-.brand-intro-logo{display:block;width:100%;height:auto;animation:brand-intro-logo .65s cubic-bezier(.2,.7,.25,1) both}
-.brand-intro-stage::after{content:"";position:absolute;bottom:0;width:76%;height:1px;background:linear-gradient(90deg,transparent,var(--mint),transparent);transform-origin:center;animation:brand-intro-line .66s ease-out both}
+.brand-intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;isolation:isolate;pointer-events:none;background:#0c1525;animation:brand-intro-exit 1.72s ease both}
+.brand-intro-stage{position:relative;display:grid;place-items:center;width:min(78vw,390px);perspective:720px;isolation:isolate}
+.brand-intro-stage::before{content:"";position:absolute;inset:-75% -30%;z-index:-1;background:radial-gradient(ellipse at center,#24564aab,transparent 68%);animation:brand-intro-glow 1.2s ease-out both}
+.brand-intro-mark{position:relative;width:100%;transform-origin:50% 50%;animation:brand-intro-turn 1.28s cubic-bezier(.2,.62,.24,1) both}
+.brand-intro-logo{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 0 #31594f) drop-shadow(0 6px 10px #000b)}
+.brand-intro-mark::after{content:"";position:absolute;inset:0;pointer-events:none;mask:url("assets/mirza-rameez-logo-transparent.webp") center / contain no-repeat;background:linear-gradient(112deg,transparent 38%,#ddfff1b8 49%,transparent 60%) 125% center / 260% 100%;animation:brand-intro-shine .85s .34s ease-out both}
+.brand-intro-stage::after{content:"";position:absolute;bottom:0;width:76%;height:1px;background:linear-gradient(90deg,transparent,var(--mint),transparent);transform-origin:center;animation:brand-intro-line .8s .24s ease-out both}
 .brand-intro-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:8px 15px;border:1px solid #70888e;border-radius:999px;color:var(--ink);background:#101822;font:inherit;pointer-events:auto}
 .brand-intro-skip:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-@keyframes brand-intro-logo{from{opacity:0;transform:translateY(8px) scale(.96)}55%,to{opacity:1;transform:none}}
+@keyframes brand-intro-turn{
+ 0%{opacity:0;transform:translate3d(0,16px,-160px) rotateX(22deg) rotateY(-38deg)}
+ 52%{opacity:1;transform:translate3d(0,-3px,34px) rotateX(-6deg) rotateY(11deg)}
+ 82%{opacity:1;transform:translate3d(0,0,0) rotateY(-2deg)}
+ 100%{opacity:1;transform:translate3d(0,0,0) rotateY(0)}
+}
+@keyframes brand-intro-glow{from{opacity:0;transform:scale(.74)}to{opacity:1;transform:scale(1)}}
+@keyframes brand-intro-shine{from{background-position:125% center}to{background-position:-25% center}}
 @keyframes brand-intro-line{from{opacity:0;transform:scaleX(.16)}to{opacity:.75;transform:scaleX(1)}}
-@keyframes brand-intro-exit{0%,62%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes brand-intro-exit{0%,74%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.brand-intro{display:none!important}}
 </style></head>
 <body id="home"><div class="brand-intro" id="brand-intro" hidden>
-  <div class="brand-intro-stage" aria-hidden="true"><img class="brand-intro-logo" src="assets/mirza-rameez-logo-transparent.webp" width="960" height="320" alt=""></div>
+  <div class="brand-intro-stage" aria-hidden="true"><div class="brand-intro-mark"><img class="brand-intro-logo" src="assets/mirza-rameez-logo-transparent.webp" width="960" height="320" alt=""></div></div>
   <button class="brand-intro-skip" type="button">Skip intro</button>
 </div>
 <script>
@@ -307,7 +316,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
   function onFocus(event) {
     if (!intro.contains(event.target)) dismiss();
   }
-  const timeout = setTimeout(dismiss, 1650);
+  const timeout = setTimeout(dismiss, 1900);
   intro.addEventListener('animationend', event => {
     if (event.target === intro) dismiss();
   });
