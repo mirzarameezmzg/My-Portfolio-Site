@@ -529,6 +529,9 @@ stripButton.addEventListener('click', () => {
 #guide-mic[hidden],#guide-listen[hidden],#guide-voice-status:empty{display:none}
 #guide-voice-status{margin:0;font-size:.78rem}
 #guide-listen{align-self:start;min-height:44px}
+.guide-language{display:flex;align-items:center;gap:10px;font-size:.85rem}
+.guide-language select{min-height:44px;min-width:0;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#assistant-log p[lang=ur]{text-align:right;line-height:1.8}
 #assistant-next{align-self:start;max-width:100%;white-space:normal}
 #assistant-next[hidden]{display:none}
 @media(max-width:700px){
@@ -551,6 +554,7 @@ stripButton.addEventListener('click', () => {
     <button class="button" type="button" data-topic="What is ChaskaBox?">ChaskaBox</button>
     <button class="button" type="button" data-topic="How can I get a quote?">Get a quote</button>
   </div>
+  <label class="guide-language">Reply language <select id="guide-language"><option value="both">English + اردو</option><option value="en">English</option><option value="ur">اردو</option></select></label>
   <div id="assistant-log" role="log" aria-label="Conversation" aria-live="polite"></div>
   <form id="assistant-form">
     <label for="assistant-question">Your question</label>
@@ -569,6 +573,8 @@ stripButton.addEventListener('click', () => {
   const log = document.getElementById('assistant-log');
   let lastTopic;
   let lastReply = '';
+  let replyVoice = 'en';
+  const language = document.getElementById('guide-language');
   const mic = document.getElementById('guide-mic');
   const listen = document.getElementById('guide-listen');
   const voiceStatus = document.getElementById('guide-voice-status');
@@ -596,6 +602,7 @@ stripButton.addEventListener('click', () => {
       }
       stopReading();
       try {
+        recognition.lang = language.value === 'ur' ? 'ur-PK' : 'en-PK';
         recognition.start();
         mic.setAttribute('aria-pressed', 'true');
         mic.setAttribute('aria-label', 'Stop dictation');
@@ -625,7 +632,7 @@ stripButton.addEventListener('click', () => {
     }
     recognition?.abort();
     const reply = new window.SpeechSynthesisUtterance(lastReply);
-    reply.lang = 'en';
+    reply.lang = replyVoice;
     const reset = () => {
       if (utterance !== reply) return;
       utterance = undefined;
@@ -658,28 +665,57 @@ stripButton.addEventListener('click', () => {
     [/(?:\b(?:who is (?:mirza|rameez)|who are you|about (?:mirza|rameez|you)|rameez (?:kaun|kon|kya)|(?:kaun|kon) hai rameez|bio|biography|based|country|pakistan)\b|مرزا رمیض)/, 'Mirza Rameez is an AI-assisted web developer, technical writer and B2B sourcing professional based in Pakistan. He combines technology, research and business thinking to build websites, documentation and practical digital workflows.', '#about', 'Read about Mirza'],
     [/\b(services?|branding)\b/, 'Mirza offers AI-assisted web development, technical writing, automation, B2B sourcing and professional branding.', '#services', 'View services']
   ];
+  const urdu = [
+    'چسکا باکس ایک ای کامرس پروجیکٹ ہے۔ اس میں پروڈکٹ کیٹلاگ، تکنیکی ایس ای او، ذہین سرچ اور کاروباری کاموں کی آٹومیشن شامل ہے۔',
+    'بندگی کا سفر اسلامی مواد کے لیے بصری برانڈنگ اور ڈیجیٹل کہانی سنانے کا پروجیکٹ ہے۔',
+    'یوٹیوب آٹومیشن ایجنٹس ایک تجرباتی پروجیکٹ ہے۔ اس میں اسکرپٹ، آواز، کیپشن اور ویڈیو رینڈرنگ کے مراحل شامل ہیں۔',
+    'اپنے پروجیکٹ کا مقصد، مطلوبہ تاریخ اور بجٹ بتا دیں تاکہ مرزا رمیض کام کی تفصیل اور قیمت پر بات کر سکیں۔',
+    'مرزا رمیض ریسپانسیو پورٹ فولیو، کاروباری ویب سائٹس، لینڈنگ پیجز اور آن لائن اسٹور بناتے ہیں۔ ری ڈیزائن اور تکنیکی ایس ای او کی خدمات بھی دستیاب ہیں۔',
+    'مرزا رمیض ایس او پیز، یوزر گائیڈز، تربیتی مواد اور کاروباری دستاویزات تیار کرتے ہیں۔ سی وی اور کور لیٹر بھی بناتے ہیں۔',
+    'بی ٹو بی سورسنگ میں خریدار اور سپلائر کی تلاش، بین الاقوامی مارکیٹ ریسرچ اور ری سائیکلنگ کی صنعت پر تحقیق شامل ہے۔',
+    'مرزا رمیض اے آئی ورک فلو، ریسرچ آٹومیشن، پیداواری ٹولز اور ڈیجیٹل پروٹوٹائپس کی منصوبہ بندی میں مدد کر سکتے ہیں۔',
+    'منتخب پروجیکٹس میں چسکا باکس، یوٹیوب آٹومیشن ایجنٹس، بندگی کا سفر اور کاروباری دستاویزات شامل ہیں۔',
+    'مرزا رمیض نے معاشیات اور شماریات میں بی ایس سی کی ہے۔',
+    'مرزا رمیض فری لانس ویب ڈیولپمنٹ اور ٹیکنیکل رائٹنگ کرتے ہیں۔ وہ الف گروپ کے ذریعے کمیشن کی بنیاد پر بی ٹو بی سورسنگ اور مارکیٹ ریسرچ میں بھی معاونت کرتے ہیں۔',
+    'مرزا رمیض پاکستان سے تعلق رکھنے والے اے آئی ویب ڈیولپر، ٹیکنیکل رائٹر اور بی ٹو بی سورسنگ پروفیشنل ہیں۔ وہ ویب سائٹس، دستاویزات اور ڈیجیٹل ورک فلو بناتے ہیں۔',
+    'خدمات میں اے آئی ویب ڈیولپمنٹ، ٹیکنیکل رائٹنگ، آٹومیشن، بی ٹو بی سورسنگ اور پروفیشنل برانڈنگ شامل ہیں۔'
+  ];
   function respond(question) {
     const normalized = question.toLowerCase();
+    const mode = language.value;
     const contact = topics[3];
     const followUp = /^\s*(tell me more|more details|aur batao|details)\s*[.!?]?\s*$/.test(normalized);
     const topic = contact[0].test(normalized) ? contact
-      : topics.find(([pattern]) => pattern.test(normalized)) ?? (followUp ? lastTopic : undefined);
-    const greeting = /^(hi|hey|hello|salam|assalam[ -]?o[ -]?alaikum)[!. ]*$/i.test(normalized);
+      : topics.find(([pattern]) => pattern.test(normalized)) ?? ([
+        [/قیمت|رابطہ|واٹس.?ایپ|بجٹ/, 3], [/ویب سائٹ|آن لائن اسٹور/, 4], [/دستاویز|ٹیکنیکل رائٹنگ/, 5], [/سپلائر|سورسنگ/, 6], [/آٹومیشن/, 7], [/پروجیکٹ/, 8], [/خدمات/, 12]
+      ].map(([pattern, index]) => pattern.test(normalized) ? topics[index] : undefined).find(Boolean)) ?? (followUp ? lastTopic : undefined);
+    const greeting = /^(hi|hey|hello|salam|assalam[ -]?o[ -]?alaikum)[!. ]*$/i.test(normalized) || /^(سلام|السلام علیکم)$/.test(normalized);
     const courtesy = /^(?:sorry|my apologies|thanks|thank you|shukriya|maaf kijiye)[!. ]*$/i.test(normalized);
     const reply = courtesy ? 'Of course. Feel free to ask anything about Mirza’s services, projects or experience.' : greeting ? 'Hi! I can help you explore Mirza’s services, projects or contact options.' : followUp && topic && topic !== contact
       ? 'Open the linked section for the full portfolio details.'
       : topic?.[1] ?? 'I don’t have a confirmed answer to that. You can ask about a service or project, or contact Mirza directly.';
     if (topic && topic !== contact) lastTopic = topic;
     stopReading();
-    lastReply = reply;
+    const urduReply = greeting ? 'وعلیکم السلام! آپ خدمات، پروجیکٹس یا رابطے کے بارے میں پوچھ سکتے ہیں۔'
+      : courtesy ? 'کوئی بات نہیں۔ آپ بلا جھجھک سوال پوچھ سکتے ہیں۔'
+      : followUp && topic && topic !== contact ? 'مزید تفصیل کے لیے نیچے دیا گیا لنک کھولیں۔'
+      : urdu[topics.indexOf(topic)] ?? 'میرے پاس اس سوال کا تصدیق شدہ جواب نہیں ہے۔ آپ مرزا رمیض سے براہ راست رابطہ کر سکتے ہیں۔';
+    lastReply = mode === 'ur' ? urduReply : reply;
+    replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
     voiceStatus.textContent = '';
     const prompt = document.createElement('p');
     prompt.className = 'visitor-message';
     prompt.textContent = question;
-    const message = document.createElement('p');
-    message.textContent = reply;
-    log.append(prompt, message);
+    log.append(prompt);
+    for (const [lang, text] of [['en', reply], ['ur', urduReply]]) {
+      if (mode !== 'both' && mode !== lang) continue;
+      const message = document.createElement('p');
+      message.lang = lang;
+      message.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      message.textContent = text;
+      log.append(message);
+    }
     log.scrollTop = log.scrollHeight;
     if (greeting || courtesy) {
       next.hidden = true;
