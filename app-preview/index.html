@@ -549,7 +549,7 @@ stripButton.addEventListener('click', () => {
     const topic = topics.find(([pattern]) => pattern.test(question.toLowerCase()));
     answer.textContent = topic?.[1] ?? 'I can help with portfolio services, projects and contact details. For anything else, contact Mirza directly.';
     if (topic?.[2] === '#contact' || !topic) {
-      next.href = 'https://wa.me/923470000040?text=' + encodeURIComponent('Hi Mirza, I would like to discuss a project. ' + (topic?.[2] === '#contact' ? '' : question));
+      next.href = 'https://wa.me/923470000040?text=' + encodeURIComponent('Hi Mirza, I would like to discuss a project.');
       next.textContent = 'Open WhatsApp draft';
     } else {
       next.href = topic[2];
