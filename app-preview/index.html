@@ -546,6 +546,7 @@ stripButton.addEventListener('click', () => {
   <div class="assistant-head"><h2 id="assistant-title">Portfolio Guide</h2><form method="dialog"><button class="button" type="submit" aria-label="Close assistant" autofocus>×</button></form></div>
   <p>Ask about services, projects or working with Mirza. Answers use portfolio information.</p>
   <div class="assistant-options">
+    <button class="button" type="button" data-topic="Who is Rameez?">About Mirza</button>
     <button class="button" type="button" data-topic="Do you build e-commerce sites?">E-commerce</button>
     <button class="button" type="button" data-topic="What is ChaskaBox?">ChaskaBox</button>
     <button class="button" type="button" data-topic="How can I get a quote?">Get a quote</button>
@@ -652,6 +653,9 @@ stripButton.addEventListener('click', () => {
     [/\b(source|sourcing|supplier|buyer|b2b|recycling)\b/, 'B2B sourcing includes buyer and supplier identification, international market research, and scrap and recycling research.', '#services', 'See sourcing services'],
     [/\b(automation|agent|workflow)\b/, 'Mirza can help scope AI-assisted workflows, research automation, productivity tools and digital product prototypes.', '#services', 'See automation services'],
     [/\b(projects?|portfolio|case study|work samples?|examples?)\b/, 'Explore ChaskaBox, YouTube Automation Agents, Bandagi Ka Safar, and Business Productivity & Documentation.', '#projects', 'View projects'],
+    [/(?:\b(?:education|degree|studied|qualification|economics|statistics|taleem|parhai)\b|تعلیم)/, 'Mirza Rameez holds a BSc in Economics and Statistics. His academic background supports research, data interpretation and business decision-making.', '#about', 'Read about Mirza'],
+    [/(?:\b(?:experience|alif group|employment|background|career|tajurba)\b|تجربہ)/, 'Mirza works on freelance AI-assisted web development and technical writing. He also supports commission-based international B2B sourcing and market research through ALIF GROUP.', '#experience', 'See experience'],
+    [/(?:\b(?:who is (?:mirza|rameez)|who are you|about (?:mirza|rameez|you)|rameez (?:kaun|kon|kya)|(?:kaun|kon) hai rameez|bio|biography|based|country|pakistan)\b|مرزا رمیض)/, 'Mirza Rameez is an AI-assisted web developer, technical writer and B2B sourcing professional based in Pakistan. He combines technology, research and business thinking to build websites, documentation and practical digital workflows.', '#about', 'Read about Mirza'],
     [/\b(services?|branding)\b/, 'Mirza offers AI-assisted web development, technical writing, automation, B2B sourcing and professional branding.', '#services', 'View services']
   ];
   function respond(question) {
@@ -661,7 +665,8 @@ stripButton.addEventListener('click', () => {
     const topic = contact[0].test(normalized) ? contact
       : topics.find(([pattern]) => pattern.test(normalized)) ?? (followUp ? lastTopic : undefined);
     const greeting = /^(hi|hey|hello|salam|assalam[ -]?o[ -]?alaikum)[!. ]*$/i.test(normalized);
-    const reply = greeting ? 'Hi! I can help you explore Mirza’s services, projects or contact options.' : followUp && topic && topic !== contact
+    const courtesy = /^(?:sorry|my apologies|thanks|thank you|shukriya|maaf kijiye)[!. ]*$/i.test(normalized);
+    const reply = courtesy ? 'Of course. Feel free to ask anything about Mirza’s services, projects or experience.' : greeting ? 'Hi! I can help you explore Mirza’s services, projects or contact options.' : followUp && topic && topic !== contact
       ? 'Open the linked section for the full portfolio details.'
       : topic?.[1] ?? 'I don’t have a confirmed answer to that. You can ask about a service or project, or contact Mirza directly.';
     if (topic && topic !== contact) lastTopic = topic;
@@ -676,7 +681,7 @@ stripButton.addEventListener('click', () => {
     message.textContent = reply;
     log.append(prompt, message);
     log.scrollTop = log.scrollHeight;
-    if (greeting) {
+    if (greeting || courtesy) {
       next.hidden = true;
       return;
     }
