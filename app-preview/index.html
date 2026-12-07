@@ -523,7 +523,12 @@ stripButton.addEventListener('click', () => {
 #portfolio-assistant .assistant-head,#portfolio-assistant .assistant-options,#assistant-form,#assistant-next{flex:none}
 #portfolio-assistant .assistant-head + p{margin:0;font-size:.88rem}
 #assistant-log{flex:1 1 auto;min-height:0;max-height:none;align-content:start;overscroll-behavior:contain;margin:0;padding:4px}
-#assistant-form{margin:0}
+#assistant-form{margin:0;grid-template-columns:minmax(0,1fr) auto auto}
+#guide-mic{width:44px;padding:0;display:grid;place-items:center}
+#guide-mic svg{width:19px;height:19px}
+#guide-mic[hidden],#guide-listen[hidden],#guide-voice-status:empty{display:none}
+#guide-voice-status{margin:0;font-size:.78rem}
+#guide-listen{align-self:start;min-height:44px}
 #assistant-next{align-self:start;max-width:100%;white-space:normal}
 #assistant-next[hidden]{display:none}
 @media(max-width:700px){
@@ -549,8 +554,11 @@ stripButton.addEventListener('click', () => {
   <form id="assistant-form">
     <label for="assistant-question">Your question</label>
     <input id="assistant-question" maxlength="220" required placeholder="Ask about a project…">
+    <button id="guide-mic" class="button" type="button" aria-label="Dictate question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></svg></button>
     <button class="button primary" type="submit">Send</button>
   </form>
+  <p id="guide-voice-status" role="status"></p>
+  <button id="guide-listen" class="button" type="button" hidden>Read reply aloud</button>
   <a id="assistant-next" class="button" hidden></a>
 </dialog>
 <script>
@@ -559,13 +567,87 @@ stripButton.addEventListener('click', () => {
   const field = document.getElementById('assistant-question');
   const log = document.getElementById('assistant-log');
   let lastTopic;
+  let lastReply = '';
+  const mic = document.getElementById('guide-mic');
+  const listen = document.getElementById('guide-listen');
+  const voiceStatus = document.getElementById('guide-voice-status');
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const speaker = window.speechSynthesis;
+  let recognition;
+  let utterance;
+
+  function stopReading() {
+    if (utterance) {
+      utterance = undefined;
+      speaker.cancel();
+    }
+    listen.textContent = 'Read reply aloud';
+  }
+
+  if (Recognition) {
+    recognition = new Recognition();
+    recognition.lang = 'en-PK';
+    mic.hidden = false;
+    mic.addEventListener('click', () => {
+      if (mic.getAttribute('aria-pressed') === 'true') {
+        recognition.stop();
+        return;
+      }
+      stopReading();
+      try {
+        recognition.start();
+        mic.setAttribute('aria-pressed', 'true');
+        mic.setAttribute('aria-label', 'Stop dictation');
+        voiceStatus.textContent = 'Listening… Your browser may process audio online.';
+      } catch {
+        voiceStatus.textContent = 'Dictation could not start. You can type your question.';
+      }
+    });
+    recognition.addEventListener('result', event => {
+      field.value = event.results[0][0].transcript.slice(0, field.maxLength);
+      voiceStatus.textContent = 'Review your question, then tap Send.';
+    });
+    recognition.addEventListener('error', () => {
+      voiceStatus.textContent = 'Voice input was unavailable. You can type your question.';
+    });
+    recognition.addEventListener('end', () => {
+      mic.setAttribute('aria-pressed', 'false');
+      mic.setAttribute('aria-label', 'Dictate question');
+      if (voiceStatus.textContent.startsWith('Listening')) voiceStatus.textContent = 'No speech detected. Try again or type your question.';
+    });
+  }
+
+  listen.addEventListener('click', () => {
+    if (utterance) {
+      stopReading();
+      return;
+    }
+    recognition?.abort();
+    const reply = new window.SpeechSynthesisUtterance(lastReply);
+    reply.lang = 'en';
+    const reset = () => {
+      if (utterance !== reply) return;
+      utterance = undefined;
+      listen.textContent = 'Read reply aloud';
+    };
+    reply.addEventListener('end', reset);
+    reply.addEventListener('error', reset);
+    utterance = reply;
+    listen.textContent = 'Stop reading';
+    speaker.speak(reply);
+  });
+  dialog.addEventListener('close', () => {
+    recognition?.abort();
+    stopReading();
+    voiceStatus.textContent = '';
+  });
   const next = document.getElementById('assistant-next');
   const topics = [
     [/\bchaskabox\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
     [/\bbandagi\b/, 'Bandagi Ka Safar showcases visual branding and digital storytelling for Islamic content.', '#bandagi', 'Open Bandagi Ka Safar'],
     [/\b(youtube|ffmpeg|caption|narration)\b/, 'YouTube Automation Agents is an experimental workflow for scripting, narration, captions and video rendering.', '#youtube-automation', 'Open the automation project'],
-    [/\b(price|pricing|budget|quote|cost|rates?|timeline|contact|whatsapp|hire|email|rabta|kitne|kitna)\b/, 'Share your goals, deadline and budget range so Mirza can discuss the scope and quote.', '#contact', 'Contact Mirza'],
-    [/\b(e[- ]?commerce|store|shop|website|web|seo)\b/, 'Mirza builds responsive portfolios, business websites, landing pages and e-commerce sites. Website redesign, customization and technical SEO are also available.', '#services', 'See web development'],
+    [/\b(price|pricing|budget|quote|cost|rates?|timeline|contact|whatsapp|hire|email|rabta|kitne|kitna|qeemat|kharcha|raqam)\b/, 'Share your goals, deadline and budget range so Mirza can discuss the scope and quote.', '#contact', 'Contact Mirza'],
+    [/\b(e[- ]?commerce|store|shop|website|web|seo|dukaan)\b/, 'Mirza builds responsive portfolios, business websites, landing pages and e-commerce sites. Website redesign, customization and technical SEO are also available.', '#services', 'See web development'],
     [/\b(writing|documentation|sop|manual|guide|cv|resume)\b/, 'Mirza prepares SOPs, manuals, user guides, training material and business documentation. CVs and cover letters are available under professional branding.', '#services', 'See writing services'],
     [/\b(source|sourcing|supplier|buyer|b2b|recycling)\b/, 'B2B sourcing includes buyer and supplier identification, international market research, and scrap and recycling research.', '#services', 'See sourcing services'],
     [/\b(automation|agent|workflow)\b/, 'Mirza can help scope AI-assisted workflows, research automation, productivity tools and digital product prototypes.', '#services', 'See automation services'],
@@ -581,8 +663,12 @@ stripButton.addEventListener('click', () => {
     const greeting = /^(hi|hey|hello|salam|assalam[ -]?o[ -]?alaikum)[!. ]*$/i.test(normalized);
     const reply = greeting ? 'Hi! I can help you explore Mirza’s services, projects or contact options.' : followUp && topic && topic !== contact
       ? 'Open the linked section for the full portfolio details.'
-      : topic?.[1] ?? 'Try asking about a service or project by name, such as e-commerce, technical writing or ChaskaBox.';
+      : topic?.[1] ?? 'I don’t have a confirmed answer to that. You can ask about a service or project, or contact Mirza directly.';
     if (topic && topic !== contact) lastTopic = topic;
+    stopReading();
+    lastReply = reply;
+    listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
+    voiceStatus.textContent = '';
     const prompt = document.createElement('p');
     prompt.className = 'visitor-message';
     prompt.textContent = question;
