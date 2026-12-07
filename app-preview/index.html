@@ -498,40 +498,49 @@ stripButton.addEventListener('click', () => {
 </nav>
 <script src="./pwa.js" defer></script>
 <style>
-#assistant-open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:20px;z-index:21;display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;box-shadow:0 5px 18px #0007}
-#assistant-open svg{width:25px;height:25px}
-#assistant-answer:not(:empty){background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line)}
+#assistant-open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:20px;z-index:21;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 5px 18px #0007}
+#assistant-open svg{width:21px;height:21px}
+#assistant-log{display:grid;gap:8px;max-height:34dvh;overflow:auto;margin:12px 0;padding:2px}
+#assistant-log p{margin:0;padding:9px 12px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}
+#assistant-log .visitor-message{justify-self:end;max-width:90%;background:#23413e;color:#eafff8}
+#assistant-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0}
+#assistant-form label{grid-column:1/-1}
+#assistant-form .button{min-height:44px}
+#portfolio-assistant .assistant-head h2{margin:0;font-size:1.1rem}
+#portfolio-assistant .assistant-options .button{padding-inline:10px;font-size:.85rem}
+@media(max-width:700px){#portfolio-assistant{margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:calc(100dvh - 22px)}}
 #assistant-next[hidden]{display:none}
 #portfolio-assistant{color:var(--ink,#fff);background:var(--panel,#17232e);border:1px solid var(--line);border-radius:18px;width:min(420px,calc(100% - 24px));max-height:85dvh;padding:18px;margin:auto 12px 12px auto}
 #portfolio-assistant::backdrop{background:#0008}
 .assistant-head,.assistant-options{display:flex;gap:8px;flex-wrap:wrap}
 .assistant-head{justify-content:space-between;align-items:center}
 .assistant-options .button{min-height:44px}
-#assistant-question{width:100%;margin:6px 0 10px;padding:10px;border-radius:8px}
+#assistant-question{width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-size:16px}
 @media(max-width:700px){#assistant-open{bottom:calc(74px + env(safe-area-inset-bottom))}}
 </style>
 <button id="assistant-open" class="button primary" type="button" aria-haspopup="dialog" aria-controls="portfolio-assistant" aria-label="Open Portfolio Guide" title="Portfolio Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H9l-5 4v-4H3z"/><path d="m12 7 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg></button>
 <dialog id="portfolio-assistant" aria-labelledby="assistant-title">
   <div class="assistant-head"><h2 id="assistant-title">Portfolio Guide</h2><form method="dialog"><button class="button" type="submit" aria-label="Close assistant">×</button></form></div>
-  <p>Ask about Mirza’s portfolio. Answers come from curated site content.</p>
+  <p>Ask about services, projects or working with Mirza. Answers use portfolio information.</p>
   <div class="assistant-options">
     <button class="button" type="button" data-topic="Do you build e-commerce sites?">E-commerce</button>
     <button class="button" type="button" data-topic="What is ChaskaBox?">ChaskaBox</button>
     <button class="button" type="button" data-topic="How can I get a quote?">Get a quote</button>
   </div>
+  <div id="assistant-log" role="log" aria-label="Conversation" aria-live="polite"></div>
   <form id="assistant-form">
     <label for="assistant-question">Your question</label>
     <input id="assistant-question" maxlength="220" required placeholder="Do you build e-commerce websites?">
-    <button class="button primary" type="submit">Ask</button>
+    <button class="button primary" type="submit">Send</button>
   </form>
-  <p id="assistant-answer" role="status" aria-live="polite"></p>
   <a id="assistant-next" class="button" hidden></a>
 </dialog>
 <script>
 (() => {
   const dialog = document.getElementById('portfolio-assistant');
   const field = document.getElementById('assistant-question');
-  const answer = document.getElementById('assistant-answer');
+  const log = document.getElementById('assistant-log');
+  let lastTopic;
   const next = document.getElementById('assistant-next');
   const topics = [
     [/\bchaskabox\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
@@ -546,9 +555,26 @@ stripButton.addEventListener('click', () => {
     [/\b(services?|branding)\b/, 'Mirza offers AI-assisted web development, technical writing, automation, B2B sourcing and professional branding.', '#services', 'View services']
   ];
   function respond(question) {
-    const topic = topics.find(([pattern]) => pattern.test(question.toLowerCase()));
-    answer.textContent = topic?.[1] ?? 'I can help with portfolio services, projects and contact details. For anything else, contact Mirza directly.';
-    if (topic?.[2] === '#contact' || !topic) {
+    const normalized = question.toLowerCase();
+    const contact = topics[3];
+    const followUp = /^\s*(tell me more|more details|aur batao|details)\s*[.!?]?\s*$/.test(normalized);
+    const topic = contact[0].test(normalized) ? contact
+      : topics.find(([pattern]) => pattern.test(normalized)) ?? (followUp ? lastTopic : undefined);
+    const reply = followUp && topic && topic !== contact
+      ? 'Open the linked section for the full portfolio details.'
+      : topic?.[1] ?? 'Try asking about a service or project by name, such as e-commerce, technical writing or ChaskaBox.';
+    if (topic && topic !== contact) lastTopic = topic;
+    const prompt = document.createElement('p');
+    prompt.className = 'visitor-message';
+    prompt.textContent = question;
+    const message = document.createElement('p');
+    message.textContent = reply;
+    log.append(prompt, message);
+    log.scrollTop = log.scrollHeight;
+    if (!topic) {
+      next.href = '#contact';
+      next.textContent = 'Contact Mirza';
+    } else if (topic === contact) {
       next.href = 'https://wa.me/923470000040?text=' + encodeURIComponent('Hi Mirza, I would like to discuss a project.');
       next.textContent = 'Open WhatsApp draft';
     } else {
@@ -560,7 +586,10 @@ stripButton.addEventListener('click', () => {
   document.getElementById('assistant-open').addEventListener('click', () => dialog.showModal());
   document.getElementById('assistant-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (field.value.trim()) respond(field.value.trim());
+    const question = field.value.trim();
+    if (!question) return;
+    respond(question);
+    field.value = '';
   });
   for (const button of dialog.querySelectorAll('[data-topic]')) {
     button.addEventListener('click', () => respond(button.dataset.topic));
