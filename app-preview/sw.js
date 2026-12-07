@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'mr-portfolio:' + self.registration.scope + ':';
-const CACHE = CACHE_PREFIX + 'v7';
+const CACHE = CACHE_PREFIX + 'v8';
 const HOME = new URL('./', self.registration.scope).href;
 const INDEX = new URL('index.html', HOME).href;
 const OFFLINE_FILES = [
