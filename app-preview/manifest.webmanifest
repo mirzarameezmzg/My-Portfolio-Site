@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Mirza Rameez Portfolio",
+  "short_name": "Mirza Rameez",
+  "description": "Selected work, services and experience from Mirza Rameez.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101822",
+  "background_color": "#101822",
+  "icons": [
+    {"src": "./assets/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./assets/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
