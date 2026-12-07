@@ -498,8 +498,8 @@ stripButton.addEventListener('click', () => {
 </nav>
 <script src="./pwa.js" defer></script>
 <style>
-#assistant-open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:20px;z-index:21;display:inline-flex;align-items:center;gap:8px;border-radius:999px;box-shadow:0 5px 18px #0006}
-#assistant-open svg{width:19px;height:19px}
+#assistant-open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:20px;z-index:21;display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;box-shadow:0 5px 18px #0007}
+#assistant-open svg{width:25px;height:25px}
 #assistant-answer:not(:empty){background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line)}
 #assistant-next[hidden]{display:none}
 #portfolio-assistant{color:var(--ink,#fff);background:var(--panel,#17232e);border:1px solid var(--line);border-radius:18px;width:min(420px,calc(100% - 24px));max-height:85dvh;padding:18px;margin:auto 12px 12px auto}
@@ -510,9 +510,9 @@ stripButton.addEventListener('click', () => {
 #assistant-question{width:100%;margin:6px 0 10px;padding:10px;border-radius:8px}
 @media(max-width:700px){#assistant-open{bottom:calc(74px + env(safe-area-inset-bottom))}}
 </style>
-<button id="assistant-open" class="button primary" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H9l-5 4v-4H3z"/><path d="m12 7 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>Ask MR</button>
+<button id="assistant-open" class="button primary" type="button" aria-haspopup="dialog" aria-controls="portfolio-assistant" aria-label="Open Portfolio Guide" title="Portfolio Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v12H9l-5 4v-4H3z"/><path d="m12 7 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg></button>
 <dialog id="portfolio-assistant" aria-labelledby="assistant-title">
-  <div class="assistant-head"><h2 id="assistant-title">Ask MR</h2><form method="dialog"><button class="button" type="submit" aria-label="Close assistant">×</button></form></div>
+  <div class="assistant-head"><h2 id="assistant-title">Portfolio Guide</h2><form method="dialog"><button class="button" type="submit" aria-label="Close assistant">×</button></form></div>
   <p>Ask about Mirza’s portfolio. Answers come from curated site content.</p>
   <div class="assistant-options">
     <button class="button" type="button" data-topic="Do you build e-commerce sites?">E-commerce</button>
