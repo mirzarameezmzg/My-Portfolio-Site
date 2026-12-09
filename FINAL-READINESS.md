@@ -25,3 +25,7 @@ For physical QA, sign in to the owner preview in the target browser. Check the M
 ## Rollback
 
 Keep `main` at its pre-release commit until approval. If a future production rollout must be reversed, disable AI in the Worker first and restore the approved portfolio from the pre-release commit. If the root service worker has already reached devices, ship the restored homepage and matching offline assets under a fresh PWA release value, keeping an update-capable worker available. Verify that an installed client adopts it and opens offline. Deleting the worker alone may strand stale clients. See [the PWA release notes](PWA-RELEASE.md) and [Phase 2 verification](assistant/PHASE-2.md).
+
+## Cloudflare Git deployment check — 9 December 2026
+
+The owner verified Workers Free in the dashboard and configured Workers Builds to track `rahnuma-phase-2`, with root `/assistant` and deploy command `npx wrangler deploy`. An earlier successful build log showed the legacy configuration rather than the Phase 2 configuration. This documentation-only commit requests a fresh branch-triggered backend build. AI and Free plan confirmation flags remain disabled in source; verify the deployed version, bindings, and actual settings before enabling inference. No website production merge or DNS change is authorized.
