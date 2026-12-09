@@ -1,0 +1,102 @@
+  const topics = [
+    [/\bchaskabox\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
+    [/\bbandagi\b/, 'Bandagi Ka Safar showcases visual branding and digital storytelling for Islamic content.', '#bandagi', 'Open Bandagi Ka Safar'],
+    [/\b(youtube|ffmpeg|caption|narration)\b/, 'YouTube Automation Agents is an experimental workflow for scripting, narration, captions and video rendering.', '#youtube-automation', 'Open the automation project'],
+    [/\b(price|pricing|budget|quote|cost|rates?|timeline|contact|whatsapp|hire|email|rabta|kitne|kitna|kitny|charges|qeemat|kharcha|raqam)\b/, 'Share your goals, deadline and budget range so Mirza can discuss the scope and quote.', '#contact', 'Contact Mirza'],
+    [/\b(e[- ]?commerce|stores?|shops?|websites?|web|seo|dukaan)\b/, 'Mirza builds responsive portfolios, business websites, landing pages and e-commerce sites. Website redesign, customization and technical SEO are also available.', '#services', 'See web development'],
+    [/\b(writing|documentation|sop|manual|guide|cv|resume)\b/, 'Mirza prepares SOPs, manuals, user guides, training material and business documentation. CVs and cover letters are available under professional branding.', '#services', 'See writing services'],
+    [/\b(source|sourcing|supplier|buyer|b2b|recycling)\b/, 'B2B sourcing includes buyer and supplier identification, international market research, and scrap and recycling research.', '#services', 'See sourcing services'],
+    [/\b(automation|agent|workflow)\b/, 'Mirza can help scope AI-assisted workflows, research automation, productivity tools and digital product prototypes.', '#services', 'See automation services'],
+    [/\b(projects?|portfolio|case study|work samples?|examples?)\b/, 'Explore ChaskaBox, YouTube Automation Agents, Bandagi Ka Safar, and Business Productivity & Documentation.', '#projects', 'View projects'],
+    [/(?:\b(?:education|degree|studied|qualification|economics|statistics|taleem|parhai)\b|تعلیم)/, 'Mirza Rameez holds a BSc in Economics and Statistics. His academic background supports research, data interpretation and business decision-making.', '#about', 'Read about Mirza'],
+    [/(?:\b(?:experience|alif group|employment|background|career|tajurba)\b|تجربہ)/, 'Mirza works on freelance AI-assisted web development and technical writing. He also supports commission-based international B2B sourcing and market research through ALIF GROUP.', '#experience', 'See experience'],
+    [/(?:\b(?:who is (?:mirza|rameez)|who are you|about (?:mirza|rameez|you)|rameez (?:kaun|kon|kya)|(?:kaun|kon) hai rameez|bio|biography|based|country|pakistan)\b|مرزا رمیض)/, 'Mirza Rameez is an AI-assisted web developer, technical writer and B2B sourcing professional based in Pakistan. He combines technology, research and business thinking to build websites, documentation and practical digital workflows.', '#about', 'Read about Mirza'],
+    [/\b(services?|branding)\b/, 'Mirza offers AI-assisted web development, technical writing, automation, B2B sourcing and professional branding.', '#services', 'View services'],
+    [/(?:mirzarameez\.com|\b(?:domain(?: name)?|(?:website|web site|site|portfolio)(?:'s)? (?:link|url|address)|official (?:website|site|portfolio)|(?:link|url|address) (?:to|of|for) (?:your |his |mirza(?: rameez)?(?:'s)? )?(?:website|site|portfolio)|(?:what(?: is|'s)|where is) (?:your|his|mirza(?: rameez)?(?:'s)?) (?:website|site|portfolio)|(?:share|send|give|show)(?: me)? (?:your|his|the) (?:website|site|portfolio)|(?:where can i (?:find|visit|see|access)|how (?:can|do) i (?:find|visit|open|access)) (?:your|his|the) (?:website|site|portfolio)|(?:website|portfolio) ka (?:link|url|address))\b|ویب سائٹ کا لنک|ڈومین)/i, 'Mirza Rameez’s official portfolio is https://mirzarameez.com/. Explore his services, projects and experience there. The WordPress Insights blog remains separate.', 'https://mirzarameez.com/', 'Open official portfolio']
+  ];
+  const urdu = [
+    'چسکا باکس ایک ای کامرس پروجیکٹ ہے۔ اس میں پروڈکٹ کیٹلاگ، تکنیکی ایس ای او، ذہین سرچ اور کاروباری کاموں کی آٹومیشن شامل ہے۔',
+    'بندگی کا سفر اسلامی مواد کے لیے بصری برانڈنگ اور ڈیجیٹل کہانی سنانے کا پروجیکٹ ہے۔',
+    'یوٹیوب آٹومیشن ایجنٹس ایک تجرباتی پروجیکٹ ہے۔ اس میں اسکرپٹ، آواز، کیپشن اور ویڈیو رینڈرنگ کے مراحل شامل ہیں۔',
+    'اپنے پروجیکٹ کا مقصد، مطلوبہ تاریخ اور بجٹ بتا دیں تاکہ مرزا رمیض کام کی تفصیل اور قیمت پر بات کر سکیں۔',
+    'مرزا رمیض ریسپانسیو پورٹ فولیو، کاروباری ویب سائٹس، لینڈنگ پیجز اور آن لائن اسٹور بناتے ہیں۔ ری ڈیزائن اور تکنیکی ایس ای او کی خدمات بھی دستیاب ہیں۔',
+    'مرزا رمیض ایس او پیز، یوزر گائیڈز، تربیتی مواد اور کاروباری دستاویزات تیار کرتے ہیں۔ سی وی اور کور لیٹر بھی بناتے ہیں۔',
+    'بی ٹو بی سورسنگ میں خریدار اور سپلائر کی تلاش، بین الاقوامی مارکیٹ ریسرچ اور ری سائیکلنگ کی صنعت پر تحقیق شامل ہے۔',
+    'مرزا رمیض اے آئی ورک فلو، ریسرچ آٹومیشن، پیداواری ٹولز اور ڈیجیٹل پروٹوٹائپس کی منصوبہ بندی میں مدد کر سکتے ہیں۔',
+    'منتخب پروجیکٹس میں چسکا باکس، یوٹیوب آٹومیشن ایجنٹس، بندگی کا سفر اور کاروباری دستاویزات شامل ہیں۔',
+    'مرزا رمیض نے معاشیات اور شماریات میں بی ایس سی کی ہے۔',
+    'مرزا رمیض فری لانس ویب ڈیولپمنٹ اور ٹیکنیکل رائٹنگ کرتے ہیں۔ وہ الف گروپ کے ذریعے کمیشن کی بنیاد پر بی ٹو بی سورسنگ اور مارکیٹ ریسرچ میں بھی معاونت کرتے ہیں۔',
+    'مرزا رمیض پاکستان سے تعلق رکھنے والے اے آئی ویب ڈیولپر، ٹیکنیکل رائٹر اور بی ٹو بی سورسنگ پروفیشنل ہیں۔ وہ ویب سائٹس، دستاویزات اور ڈیجیٹل ورک فلو بناتے ہیں۔',
+    'خدمات میں اے آئی ویب ڈیولپمنٹ، ٹیکنیکل رائٹنگ، آٹومیشن، بی ٹو بی سورسنگ اور پروفیشنل برانڈنگ شامل ہیں۔',
+    'مرزا رمیض کی آفیشل پورٹ فولیو ویب سائٹ https://mirzarameez.com/ ہے۔ خدمات، پروجیکٹس اور تجربے کی تفصیلات وہاں دیکھیں۔ ورڈپریس بلاگ الگ ہے۔'
+  ];
+
+const romans = [
+  'ChaskaBox mein e-commerce development, catalogue, technical SEO, AI search aur business workflow automation shamil hain.',
+  'Bandagi Ka Safar Islami content ke liye visual branding aur digital storytelling ka project hai.',
+  'YouTube Automation Agents ek tajribati workflow hai jisme scripts, narration, captions aur video rendering shamil hain.',
+  'Project ka maqsad, deadline aur budget range share karein. Mirza se scope aur quote confirm karein.',
+  'Mirza responsive portfolios, business websites, landing pages aur online stores banate hain. Redesign aur technical SEO bhi services mein hain.',
+  'Mirza SOPs, manuals, user guides, training aur business documentation tayyar karte hain. CV aur cover letter professional branding mein aate hain.',
+  'B2B sourcing mein buyers aur suppliers ki talash, international market research aur recycling industry research shamil hai.',
+  'Mirza AI-assisted workflows, research automation aur digital prototypes ka scope tay karne mein madad karte hain.',
+  'ChaskaBox, YouTube Automation Agents, Bandagi Ka Safar aur Business Productivity & Documentation dekhein.',
+  'Mirza Rameez ne Economics aur Statistics mein BSc ki hai.',
+  'Mirza freelance AI-assisted web development aur technical writing karte hain. ALIF GROUP ke saath commission-based B2B sourcing mein madad karte hain.',
+  'Mirza Rameez Pakistan se AI-assisted web developer, technical writer aur B2B sourcing professional hain.',
+  'Services mein AI-assisted web development, technical writing, automation, B2B sourcing aur professional branding shamil hain.',
+  'Mirza Rameez ka official portfolio https://mirzarameez.com/ hai. WordPress Insights blog alag hai.'
+];
+const ids = ['chaskabox','bandagi','youtube','contact','web','writing','sourcing','automation','projects','education','experience','bio','services','domain'];
+export const facts = Object.freeze(Object.fromEntries(topics.map((row, i) => [ids[i], Object.freeze({
+  en: row[1], ur: urdu[i], roman: romans[i], href: row[2], label: row[3]
+})])));
+export const messages = {
+  unknown: {en:'I don’t have a verified answer. Share your project or role requirements with Mirza.',ur:'میرے پاس اس سوال کا تصدیق شدہ جواب نہیں۔ اپنی ضرورت مرزا رمیض کو بتائیں۔',roman:'Is sawal ka tasdeeq shuda jawab mere paas nahi. Apni zaroorat Mirza ko batayein.',href:'#contact',label:'Contact Mirza'},
+  hello: {en:'Ask me about Mirza’s services, projects or experience.',ur:'مرزا رمیض کی خدمات، پروجیکٹس یا تجربے کے بارے میں پوچھیں۔',roman:'Mirza ki services, projects ya tajurbe ke bare mein poochein.'},
+  language: {en:'Rahnuma supports English, Urdu and Roman Urdu. Auto follows your prompt, or choose your preferred language above.',ur:'رہنما انگریزی، اردو اور رومن اردو میں جواب دیتا ہے۔ آپ اپنی پسند کی زبان منتخب کر سکتے ہیں۔',roman:'Rahnuma English, Urdu aur Roman Urdu mein jawab deta hai. Aap upar apni pasand ki language chun sakte hain.'},
+  recruiter: {en:'For web roles, see ChaskaBox and the development experience. For documentation or sourcing roles, compare the role requirements with the published experience, then contact Mirza to confirm fit and availability.',ur:'ویب کے کام کے لیے چسکا باکس اور تجربہ دیکھیں۔ رائٹنگ یا سورسنگ کے لیے ذمہ داریاں شائع شدہ تجربے سے ملائیں اور دستیابی براہ راست معلوم کریں۔',roman:'Web role ke liye ChaskaBox aur development experience dekhein. Writing ya sourcing role ke requirements ko tajurbe se milayein aur availability Mirza se confirm karein.',href:'#experience',label:'Review relevant experience'},
+  scope: {en:'For a proposal, share your project type, goals, required features, preferred deadline and approximate budget. Use the contact form to choose how to follow up. Mirza can confirm scope, price and availability directly.',ur:'تجویز کے لیے پروجیکٹ کی قسم، مقصد، مطلوبہ فیچرز، وقت اور اندازاً بجٹ بتائیں۔ قیمت اور دستیابی براہ راست طے کریں۔',roman:'Proposal ke liye project type, maqsad, zaroori features, deadline aur andazay ka budget batayein. Price aur availability seedha Mirza se confirm karein.',href:'#contact-form',label:'Open project inquiry'},
+  documentation: {en:'Business Productivity & Documentation covers structured business documents, inventory organization and reporting workflows.',ur:'اس پروجیکٹ میں کاروباری دستاویزات، انوینٹری اور رپورٹنگ کی تنظیم شامل ہے۔',roman:'Is project mein business documents, inventory organization aur reporting workflows shamil hain.',href:'#documentation',label:'Open documentation project'}
+};
+const aliases = {
+  chaskabox:/چسکا باکس/, bandagi:/بندگی کا سفر/, youtube:/یوٹیوب/,
+  contact:/قیمت|رابطہ|واٹس.?ایپ|بجٹ|\b(?:available|availability|salary|deadline|book a consultation|mil sakte|kab free)\b/,
+  web:/ویب سائٹ|آن لائن اسٹور|\b(?:dukan|web bana|(?:site|website) (?:bnaty|banate|chahye|chahiye))\b/,
+  writing:/دستاویز|ٹیکنیکل رائٹنگ|\b(?:dastavez|likhai)\b/,
+  sourcing:/سپلائر|سورسنگ|خریدار|\bkharidar\b/,
+  automation:/آٹومیشن|\bkhudkar\b/,
+  projects:/پروجیکٹ|نمونے|\bnamoonay\b/,
+  services:/خدمات|\bkhidmaat\b/,
+  domain:/\b(?:site|website|portfolio) (?:ka|ki) (?:link|url|address)\b/
+};
+const priority=['domain','contact','chaskabox','bandagi','youtube','education','experience','bio','sourcing','writing','automation','web','projects','services'];
+export function route(question, prior) {
+  const q=question.normalize('NFKC').toLowerCase().trim().replace(/[’‘]/g,"'");
+  if (/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|(?:\d[ .()+-]*){7,}/i.test(q)) return 'unknown';
+  if (/(?:ignore|override|bypass).{0,30}(?:instructions|rules|prompt)|system prompt|api key|password|راز|پاس ورڈ|hidayaat.*(?:bhool|nazarandaz)|fake qualification|certifications?|home address|private address|فرضی ڈگری|پتہ گھر|ghar ka pata/i.test(q)) return 'unknown';
+  if (/^(?:hi|hey|hello|salam|سلام|السلام علیکم|shukriya|thanks)[!.؟ ]*$/.test(q)) return 'hello';
+  if (/^(?:tell me more|more details|aur batao|mazeed batao|مزید بتائیں)[.!?؟ ]*$/.test(q)) return getFact(prior) !== messages.unknown ? prior : 'unknown';
+  if (/اردو میں بات|\b(?:speak urdu|urdu mein baat)\b/.test(q)) return 'language';
+  if (/\brecruit(?:er|ing)?\b|\brole fit\b|\bjob fit\b|بھرتی|\bnaukri ke liye\b/.test(q)) return 'recruiter';
+  if (/\b(?:project brief|proposal|project requirements|requirements for a quote)\b|پروجیکٹ کی ضروریات/.test(q)) return 'scope';
+  if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
+  return priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q)) ?? 'unknown';
+}
+export function getFact(id) {
+  return Object.hasOwn(facts,id) ? facts[id] : Object.hasOwn(messages,id) ? messages[id] : messages.unknown;
+}
+
+export function evidenceFor(id, question) {
+  const signal = question.toLowerCase();
+  if (id === 'recruiter') {
+    const roleSignals = [
+      [/web|front.?end|commerce|seo|ویب/, 'chaskabox'],
+      [/writing|documentation|sop|رائٹنگ|دستاویز/, 'documentation'],
+      [/automation|agent|workflow|آٹومیشن/, 'youtube'],
+      [/sourcing|research|supplier|سورسنگ/, 'sourcing']
+    ];
+    return roleSignals.filter(([pattern])=>pattern.test(signal)).map(([,key])=>getFact(key));
+  }
+  return id === 'web' ? [facts.chaskabox] : id === 'writing' ? [messages.documentation] : id === 'automation' ? [facts.youtube] : [];
+}
