@@ -1,0 +1,15 @@
+{
+  "name": "mr-intelligence",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "AI_ENABLED": "false",
+    "SITE_ORIGINS": "https://mirzarameez.com"
+  },
+  "ai": {"binding": "AI"},
+  "durable_objects": {"bindings":[{"name":"GATE","class_name":"QuotaGate"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["QuotaGate"]}],
+  "observability": {"enabled": false}
+}

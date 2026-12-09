@@ -476,4 +476,90 @@ stripButton.addEventListener('click', () => {
   setMotionIcon(stripButton, !paused, 'project strip');
   if (!paused) strip.scrollLeft = 0;
 });
-</script></body></html>
+</script><style>
+#assistant-open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:20px;z-index:21;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;box-shadow:0 5px 18px #0007}
+#assistant-open svg{width:21px;height:21px}
+#assistant-log{display:grid;gap:8px;max-height:34dvh;overflow:auto;margin:12px 0;padding:2px}
+#assistant-log p{margin:0;padding:9px 12px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere}
+#assistant-log .visitor-message{justify-self:end;max-width:90%;background:#23413e;color:#eafff8}
+#assistant-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0}
+#assistant-form label{grid-column:1/-1}
+#assistant-form .button{min-height:44px}
+#portfolio-assistant .assistant-head h2{margin:0;font-size:1.1rem}
+#portfolio-assistant .assistant-options .button{padding-inline:10px;font-size:.85rem}
+@media(max-width:700px){#portfolio-assistant{margin:auto auto max(10px,env(safe-area-inset-bottom));max-height:calc(100dvh - 22px)}}
+#assistant-next[hidden]{display:none}
+#portfolio-assistant{color:var(--ink,#fff);background:var(--panel,#17232e);border:1px solid var(--line);border-radius:18px;width:min(420px,calc(100% - 24px));max-height:85dvh;padding:18px;margin:auto 12px 12px auto}
+#portfolio-assistant::backdrop{background:#0008}
+.assistant-head,.assistant-options{display:flex;gap:8px;flex-wrap:wrap}
+.assistant-head{justify-content:space-between;align-items:center}
+.assistant-options .button{min-height:44px}
+#assistant-question{width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font-size:16px}
+@media(max-width:700px){#assistant-open{bottom:calc(74px + env(safe-area-inset-bottom))}}
+
+#portfolio-assistant[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+#portfolio-assistant{box-sizing:border-box;height:min(610px,calc(100dvh - 24px));max-height:none}
+#portfolio-assistant .assistant-head,#portfolio-assistant .assistant-options,#assistant-form,#assistant-next{flex:none}
+#portfolio-assistant .assistant-head + p{margin:0;font-size:.88rem}
+#assistant-log{flex:1 1 auto;min-height:0;max-height:none;align-content:start;overscroll-behavior:contain;margin:0;padding:4px}
+#assistant-form{margin:0;grid-template-columns:minmax(0,1fr) auto auto}
+#guide-mic{width:44px;padding:0;display:grid;place-items:center}
+#guide-mic svg{width:19px;height:19px}
+#guide-mic[hidden],#guide-listen[hidden],#guide-voice-status:empty{display:none}
+#guide-voice-status{margin:0;font-size:.78rem}
+#guide-listen{align-self:start;min-height:44px}
+.guide-language{display:flex;align-items:center;gap:10px;font-size:.85rem}
+.guide-language select{min-height:44px;min-width:0;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+#assistant-log p[lang=ur]{text-align:right;line-height:1.8}
+#assistant-next{align-self:start;max-width:100%;white-space:normal}
+#assistant-next[hidden]{display:none}
+@media(max-width:700px){
+ #portfolio-assistant{position:fixed;inset:var(--guide-viewport-top,0px) 0 auto;width:100%;max-width:none;height:var(--guide-viewport-height,100dvh);margin:0;border:0;border-radius:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ #portfolio-assistant .assistant-options{flex-wrap:nowrap;overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+ #portfolio-assistant .assistant-options .button{flex:none;white-space:nowrap}
+}
+@media(max-height:430px){
+ #portfolio-assistant .assistant-head + p{display:none}
+}
+@media(max-width:700px){#portfolio-assistant.guide-keyboard .assistant-head + p,#portfolio-assistant.guide-keyboard .assistant-options{display:none}}
+#assistant-open[hidden]{display:none}
+#assistant-open{color:#FFF6EB;background:#101822;border-color:#A4EAD0}
+#portfolio-assistant{--bg:#101822;--ink:#FFF6EB;--mint:#A4EAD0;--line:#344452;background:#172330;color:var(--ink)}
+.guide-tagline,#guide-intro{color:#BDCCD1}
+#guide-copy[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #assistant-open{transition:transform .16s ease}
+ #assistant-open:hover{transform:translateY(-2px)}
+ #portfolio-assistant[open]{animation:rahnuma-in .18s ease-out}
+ @keyframes rahnuma-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+.assistant-actions,.assistant-source{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.assistant-actions a,.assistant-source a{color:var(--mint);text-decoration:underline;text-underline-offset:.18em}
+.assistant-actions a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
+@media(max-height:430px){#portfolio-assistant .assistant-options{display:none}}
+</style>
+<button hidden id="assistant-open" class="button primary" type="button" aria-haspopup="dialog" aria-controls="portfolio-assistant" aria-label="Open Rahnuma" title="Rahnuma — Your Intelligent Guide"><img src="assistant/icon.svg" width="28" height="28" alt=""></button>
+<dialog id="portfolio-assistant" aria-labelledby="assistant-title">
+  <div class="assistant-head"><div><h2 id="assistant-title">Rahnuma <span lang="ur" dir="rtl">رہنما</span></h2><span class="guide-tagline">Your Intelligent Guide.</span></div><form method="dialog"><button class="button" type="submit" aria-label="Close assistant" autofocus>×</button></form></div>
+  <p id="guide-intro">Discover. Understand. Connect. Ask this AI portfolio assistant about Mirza’s work.</p>
+  <div class="assistant-options">
+    <button class="button" type="button" data-topic="Who is Rameez?">About Mirza</button>
+    <button class="button" type="button" data-topic="Do you build e-commerce sites?">E-commerce</button>
+    <button class="button" type="button" data-topic="What is ChaskaBox?">ChaskaBox</button>
+    <button class="button" type="button" data-topic="What goes in a project brief?">Project brief</button>
+    <button class="button" type="button" data-topic="How can a recruiter assess role fit?">Role fit</button>
+  </div>
+  <label class="guide-language">Reply language <select id="guide-language"><option value="auto">Auto</option><option value="both">English + اردو</option><option value="en">English</option><option value="ur">اردو</option><option value="roman">Roman Urdu</option></select></label>
+  <div id="assistant-log" role="log" aria-label="Conversation" aria-live="polite"></div>
+  <form id="assistant-form">
+    <label for="assistant-question">Your question</label>
+    <input id="assistant-question" maxlength="220" required placeholder="Ask about a project…">
+    <button id="guide-mic" class="button" type="button" aria-label="Dictate question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></svg></button>
+    <button class="button primary" type="submit">Send</button>
+  </form>
+  <p id="guide-voice-status" role="status"></p>
+  <div class="assistant-actions"><a href="#contact" id="guide-contact">Contact Mirza</a><button class="button" id="guide-clear" type="button">New chat</button><button class="button" id="guide-copy" type="button" hidden>Copy reply</button><button id="guide-listen" class="button" type="button" hidden>Read reply aloud</button></div>
+  
+</dialog>
+<script type="module" src="assistant/launcher.mjs"></script>
+</body></html>
