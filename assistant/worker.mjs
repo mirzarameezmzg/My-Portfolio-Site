@@ -23,22 +23,30 @@ function base64url(value) {
 }
 
 async function ownerVerified(request, env) {
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token || token.length > 8192 || !env.ACCESS_AUD || !env.ACCESS_OWNER_EMAIL ||
-      !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_TEAM_HOST ?? '')) return false;
+  const google = env.ACCESS_MODE === 'google';
+  const token = google ? request.headers.get('Authorization')?.match(/^Bearer ([^ ]+)$/)?.[1] :
+    request.headers.get('Cf-Access-Jwt-Assertion');
+  const audience = google ? env.GOOGLE_CLIENT_ID : env.ACCESS_AUD;
+  if (!token || token.length > 8192 || !audience || !env.ACCESS_OWNER_EMAIL ||
+      (!google && !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_TEAM_HOST ?? ''))) return false;
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return false;
     const [header, claims] = parts.slice(0, 2).map(value => JSON.parse(new TextDecoder().decode(base64url(value))));
-    const issuer = 'https://' + env.ACCESS_TEAM_HOST;
+    const issuer = google ? 'https://accounts.google.com' : 'https://' + env.ACCESS_TEAM_HOST;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    const issuerVerified = claims.iss === issuer || (google && claims.iss === 'accounts.google.com');
     const now = Math.floor(Date.now() / 1000);
-    if (header.alg !== 'RS256' || typeof header.kid !== 'string' || claims.iss !== issuer ||
-        !Array.isArray(claims.aud) || !claims.aud.includes(env.ACCESS_AUD) ||
+    if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !issuerVerified ||
+        !audiences.includes(audience) || (google && (claims.email_verified !== true ||
+          typeof claims.sub !== 'string' || !claims.sub || (claims.azp ?? audience) !== audience ||
+          (audiences.length > 1 && claims.azp !== audience))) ||
         !Number.isSafeInteger(claims.exp) || claims.exp <= now ||
         !Number.isSafeInteger(claims.iat) || claims.iat > now ||
         (claims.nbf !== undefined && (!Number.isSafeInteger(claims.nbf) || claims.nbf > now)) ||
         claims.email !== env.ACCESS_OWNER_EMAIL) return false;
-    const response = await fetch(issuer + '/cdn-cgi/access/certs', {
+    const certs = google ? 'https://www.googleapis.com/oauth2/v3/certs' : issuer + '/cdn-cgi/access/certs';
+    const response = await fetch(certs, {
       redirect: 'error', signal: AbortSignal.timeout(4000)
     });
     if (!response.ok) return false;
@@ -95,7 +103,7 @@ export default {
     if (!origin || !env.SITE_ORIGINS?.split(',').map(value=>value.trim()).includes(origin)) return json({error:'forbidden'},403);
     if (new URL(request.url).pathname !== '/ask') return json({error:'not_found'},404,origin);
     if (request.method==='OPTIONS') return new Response(null,{status:204,headers:{
-      'access-control-allow-origin':origin,'access-control-allow-methods':'POST','access-control-allow-headers':'content-type, x-rahnuma-challenge','vary':'Origin'
+      'access-control-allow-origin':origin,'access-control-allow-methods':'POST','access-control-allow-headers':'content-type, authorization, x-rahnuma-challenge','vary':'Origin'
     }});
     if (request.method!=='POST') return json({error:'method'},405,origin);
     const publicMode = env.ACCESS_MODE === 'public';
