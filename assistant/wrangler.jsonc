@@ -1,11 +1,12 @@
 {
-  "name": "mr-intelligence",
+  "name": "rahnuma",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
     "AI_ENABLED": "false",
+    "FREE_PLAN_CONFIRMED": "false",
     "SITE_ORIGINS": "https://mirzarameez.com"
   },
   "ai": {"binding": "AI"},

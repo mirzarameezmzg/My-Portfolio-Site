@@ -537,6 +537,14 @@ stripButton.addEventListener('click', () => {
 .assistant-actions a,.assistant-source a{color:var(--mint);text-decoration:underline;text-underline-offset:.18em}
 .assistant-actions a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
 @media(max-height:430px){#portfolio-assistant .assistant-options{display:none}}
+#guide-wa{flex:0 0 auto}
+#guide-wa[open]{max-height:min(42dvh,19rem);overflow:auto;overscroll-behavior:contain}
+#guide-wa summary{min-height:44px;padding:10px 2px;cursor:pointer;color:var(--mint)}
+#guide-wa-form,#guide-wa-review{display:grid;gap:8px;padding:4px}
+#guide-wa-form label{display:grid;gap:4px}
+#guide-wa :is(select,textarea,input:not([type=checkbox])){font:inherit;color:inherit;background:var(--bg);border:1px solid #647a80;border-radius:6px;padding:8px;min-width:0;width:100%}
+#guide-wa-review[hidden],#guide-wa-open[hidden]{display:none}
+#guide-wa-summary{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <button hidden id="assistant-open" class="button primary" type="button" aria-haspopup="dialog" aria-controls="portfolio-assistant" aria-label="Open Rahnuma" title="Rahnuma — Your Intelligent Guide"><img src="assistant/icon.svg" width="28" height="28" alt=""></button>
 <dialog id="portfolio-assistant" aria-labelledby="assistant-title">
@@ -560,6 +568,22 @@ stripButton.addEventListener('click', () => {
   <p id="guide-voice-status" role="status"></p>
   <label id="guide-voice-choice" class="guide-language" hidden>Reply voice <select id="guide-voice"></select></label>
   <div class="assistant-actions"><a href="#contact" id="guide-contact">Contact Mirza</a><button class="button" id="guide-clear" type="button">New chat</button><button class="button" id="guide-copy" type="button" hidden>Copy reply</button><button id="guide-listen" class="button" type="button" hidden>Read reply aloud</button></div>
+  <details id="guide-wa">
+    <summary>Prepare WhatsApp inquiry</summary>
+    <form id="guide-wa-form">
+      <label>Service <select name="service" required><option value="">Choose a service</option><option>Web development</option><option>Technical writing</option><option>AI automation</option><option>B2B sourcing</option><option>Professional branding</option><option>Other</option></select></label>
+      <label>Project brief <textarea name="details" required minlength="10" maxlength="500" rows="3"></textarea></label>
+      <label>Preferred timeline <input name="timeline" maxlength="70"></label>
+      <label>Budget range <input name="budget" maxlength="70"></label>
+      <button class="button" type="submit">Review draft</button>
+    </form>
+    <div id="guide-wa-review" hidden>
+      <p id="guide-wa-summary" dir="auto"></p>
+      <label><input type="checkbox" id="guide-wa-confirm"> I reviewed this summary and want to open WhatsApp.</label>
+      <a class="button primary" id="guide-wa-open" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp draft</a>
+      <p>WhatsApp opens with the draft. You choose whether to send it.</p>
+    </div>
+  </details>
   
 </dialog>
 <script type="module" src="assistant/launcher.mjs"></script>

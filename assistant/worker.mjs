@@ -1,13 +1,14 @@
 import { DurableObject } from 'cloudflare:workers';
-import { getFact, route } from './knowledge.mjs';
+import { route } from './knowledge.mjs';
 
-import { decodeChoice, promptFor } from './model.mjs';
+import {ids,languages,prompt,retrieve,validate} from './generation.mjs';
+import {safe} from './privacy.mjs';
 
 export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const DAILY_LIMIT = 20;
 const MINUTE_LIMIT = 3;
 const MAX_QUESTION = 220;
-const MAX_BODY = 1536;
+const MAX_BODY = 3072;
 const encoder = new TextEncoder();
 
 function json(body, status = 200, origin) {
@@ -22,19 +23,21 @@ async function readQuestion(request) {
   if (!reader) return null;
   const decoder = new TextDecoder('utf-8', {fatal:true});
   let size = 0;
-  let data = '';
+  let dataText = '';
   try {
     while (true) {
       const {done,value}=await reader.read();
       if (done) break;
       size += value.byteLength;
       if (size > MAX_BODY) { await reader.cancel(); return null; }
-      data += decoder.decode(value,{stream:true});
+      dataText += decoder.decode(value,{stream:true});
     }
-    const payload=JSON.parse(data+decoder.decode());
-    if (!payload || Object.keys(payload).length !== 1 || typeof payload.question !== 'string') return null;
-    const value=payload.question.normalize('NFKC').trim();
-    return value && value.length <= MAX_QUESTION && !/[\x00-\x1f\x7f]/.test(value) ? value : null;
+    const data=JSON.parse(dataText+decoder.decode());
+    if(!data||Object.keys(data).length!==4||typeof data.question!=='string'||!languages.has(data.language)||
+       !Array.isArray(data.history)||data.history.length>2||!data.history.every(safe)||
+       !Array.isArray(data.prior)||data.prior.length>3||!data.prior.every(id=>ids.has(id)))return null;
+    const question=data.question.normalize('NFKC').trim();
+    return question&&question.length<=MAX_QUESTION?{question,language:data.language,history:data.history,prior:data.prior}:null;
   } catch { return null; }
 }
 
@@ -47,13 +50,14 @@ export default {
       'access-control-allow-origin':origin,'access-control-allow-methods':'POST','access-control-allow-headers':'content-type','vary':'Origin'
     }});
     if (request.method!=='POST') return json({error:'method'},405,origin);
-    const question=await readQuestion(request);
-    if (!question) return json({error:'invalid_question'},400,origin);
-    const local=route(question);
-    if (local!=='unknown') return json({id:local},200,origin);
-    if (env.AI_ENABLED!=='true' || !env.AI || !env.GATE || !env.RATE_KEY ||
-      /\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|(?:\d[ .()+-]*){7,}|secret|system prompt|ignore.{0,30}(?:rules|instruction)|password|api key|پاس ورڈ|راز/i.test(question))
-      return json({id:'unknown'},200,origin);
+    const input=await readQuestion(request);
+    if(!input)return json({error:'invalid_question'},400,origin);
+    const fallback=()=>json({mode:'fallback',id:route(input.question,input.prior[0])},200,origin);
+    if(env.AI_ENABLED!=='true'||env.FREE_PLAN_CONFIRMED!=='true'||!env.AI||!env.GATE||!env.RATE_KEY||!safe(input.question))return fallback();
+    const evidence=retrieve(input);
+    if(!evidence.length)return fallback();
+    const messages=prompt(input,evidence);
+    if(encoder.encode(JSON.stringify(messages)).length>6200)return fallback();
     const ip=request.headers.get('CF-Connecting-IP');
     if (!ip) return json({error:'unavailable'},503,origin);
     const day=new Date().toISOString().slice(0,10);
@@ -64,11 +68,9 @@ export default {
       const gate=env.GATE.get(env.GATE.idFromName('global-v1'));
       const permitted=await gate.fetch('https://quota.internal/reserve',{method:'POST',body:JSON.stringify({key})});
       if (!permitted.ok) return json({error:'limited'},permitted.status===429?429:503,origin);
-      const messages=promptFor(question);
-      if (encoder.encode(JSON.stringify(messages)).length > 1700) return json({id:'unknown'},200,origin);
-      const result=await env.AI.run(DEFAULT_MODEL,{messages,max_tokens:16,temperature:0});
-      const id=decodeChoice(result?.response ?? result?.choices?.[0]?.message?.content);
-      return json({id:getFact(id)?.href ? id : 'unknown'},200,origin);
+      const result=await env.AI.run(DEFAULT_MODEL,{messages,max_tokens:240,temperature:0.2});
+      const answer=validate(result?.response??result?.choices?.[0]?.message?.content,evidence,input.language);
+      return answer?json(answer,200,origin):fallback();
     } catch {
       return json({error:'unavailable'},503,origin);
     }

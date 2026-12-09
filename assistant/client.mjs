@@ -1,3 +1,5 @@
+import {safe} from './privacy.mjs';
+import {setupWhatsApp} from './whatsapp.mjs';
 import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
 
 (() => {
@@ -103,8 +105,11 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     voiceStatus.textContent = '';
   });
 
+  setupWhatsApp(dialog);
   const endpoint = dialog.dataset.endpoint;
-  if (endpoint) document.getElementById('guide-intro').textContent += ' Unmatched questions may be processed by Cloudflare. Please omit personal details.';
+  let history = [];
+  let prior = [];
+  if (endpoint) document.getElementById('guide-intro').textContent += ' Questions and up to two recent turns may go to Cloudflare. Please omit personal details.';
   const clear = document.getElementById('guide-clear');
   const copy = document.getElementById('guide-copy');
   copy.hidden = true;
@@ -142,27 +147,35 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     stopReading();
     voiceStatus.textContent = '';
     addMessage(question, '', true);
-    let id = route(question, lastTopic);
-    if (id === 'unknown' && endpoint && !/[\d@]/.test(question)) {
-      waiting = true;
-      voiceStatus.textContent = 'Looking up portfolio information…';
+    const id = route(question, lastTopic);
+    let generated;
+    if(endpoint && safe(question.normalize('NFKC')) && id!=='hello'){
+      waiting=true;
+      voiceStatus.textContent='Looking up portfolio information…';
       try {
-        const response = await fetch(endpoint, {
-          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question}),
-          credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)
-        });
-        if (response.ok) id = (await response.json()).id;
-      } catch { /* The verified local fallback is rendered below. */ }
-      if (turn !== generation) return;
-      waiting = false;
-      voiceStatus.textContent = '';
+        const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)});
+        if(response.ok){
+          const data=await response.json();
+          if(data?.mode==='generated' && typeof data.answer==='string' && data.answer.length<=650 &&
+             Array.isArray(data.sources) && data.sources.length>0 && data.sources.length<=3 &&
+             data.sources.every(source=>typeof source==='string'&&getFact(source)!==messages.unknown&&getFact(source).href))generated=data;
+        }
+      } catch { /* Local answers remain available without the backend. */ }
+      if(turn!==generation)return;
+      waiting=false;
+      voiceStatus.textContent=generated?'':'Verified local reply.';
     }
-    const answer = getFact(id);
-    if (answer !== messages.unknown && id !== 'hello') lastTopic = id;
-    const languages = mode === 'both' ? ['en','ur'] : [mode];
-    for (const lang of languages) addMessage(answer[lang], lang === 'roman' ? 'ur-Latn' : lang);
-    const evidence = [answer,...evidenceFor(id,question)];
-    if (answer.href) {
+    const answer=getFact(id);
+    if(generated)lastTopic=generated.sources[0];
+    else if(answer!==messages.unknown && id!=='hello')lastTopic=id;
+    if(safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
+    prior=(generated?.sources??(lastTopic?[lastTopic]:[])).filter(id=>getFact(id).href);
+    const languages=mode==='both'?['en','ur']:[mode];
+    if(generated)addMessage(generated.answer,mode==='roman'?'ur-Latn':mode==='both'?'en':mode);
+    else for(const lang of languages)addMessage(answer[lang],lang==='roman'?'ur-Latn':lang);
+    const evidence=generated?generated.sources.map(getFact):[answer,...evidenceFor(id,question)];
+    if(evidence[0].href){
       const row = document.createElement('div');
       row.className = 'assistant-source';
       for (const source of evidence) {
@@ -175,9 +188,9 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       log.append(row);
     }
     while (log.children.length > 60) log.firstElementChild.remove();
-    visibleReply = languages.map(lang => answer[lang]).join('\n');
+    visibleReply = generated?.answer ?? languages.map(lang => answer[lang]).join('\n');
     copy.hidden = !navigator.clipboard;
-    lastReply = mode === 'both' ? answer.en : answer[mode];
+    lastReply = generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
     updateVoices();
@@ -190,6 +203,8 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     recognition?.abort();
     log.replaceChildren();
     lastTopic = undefined;
+    history = [];
+    prior = [];
     lastReply = '';
     visibleReply = '';
     copy.hidden = true;
