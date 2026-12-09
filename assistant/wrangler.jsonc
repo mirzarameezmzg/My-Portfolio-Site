@@ -7,7 +7,7 @@
   "vars": {
     "AI_ENABLED": "false",
     "FREE_PLAN_CONFIRMED": "false",
-    "SITE_ORIGINS": "https://mirzarameez.com"
+    "SITE_ORIGINS": "https://rahnuma-release-preview.gallantacorn6.chatgpt.site"
   },
   "ai": {"binding": "AI"},
   "durable_objects": {"bindings":[{"name":"GATE","class_name":"QuotaGate"}]},
