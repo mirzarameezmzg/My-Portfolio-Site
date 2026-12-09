@@ -1,56 +1,33 @@
-const CACHE_PREFIX = 'mr-portfolio:' + self.registration.scope + ':';
-const CACHE = CACHE_PREFIX + 'v18';
-const HOME = new URL('./', self.registration.scope).href;
-const INDEX = new URL('index.html', HOME).href;
-const OFFLINE_FILES = [
-  HOME,
-  'pwa.js',
-  'manifest.webmanifest',
-  'assets/app-192.png',
-  'assets/app-512.png',
-  'assets/hero-name-bold.woff',
-  'assets/urdu-name.woff',
-  'assets/hero-studio-poster.webp',
-  'assets/mirza-rameez-logo-transparent.webp',
-  'assets/chaskabox-live.webp',
-  'assets/bandagi.webp'
-].map(path => new URL(path, HOME).href);
-
+// Retire the former preview shell after it has a working migration screen.
+const BASE = self.registration.scope;
+const CACHE = 'mr-portfolio-migration:' + BASE;
+const legacyPrefix = 'mr-portfolio:' + BASE + ':';
+const icon = new URL('assets/app-192.png', BASE).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => {
-    return cache.addAll(OFFLINE_FILES.map(url => new Request(url, { cache: 'reload' })));
-  }));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([BASE, icon].map(url => new Request(url, {cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
-
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
-      .map(key => caches.delete(key)));
+    for (const key of await caches.keys()) if (key.startsWith(legacyPrefix)) await caches.delete(key);
     await self.clients.claim();
   })());
 });
-
 self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || request.headers.has('Range')) return;
-
-  if (request.mode === 'navigate' && [HOME, INDEX].includes(request.url.split('?')[0])) {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.href === icon || (event.request.mode === 'navigate' &&
+      [BASE, new URL('index.html', BASE).href].includes(url.origin + url.pathname))) {
     event.respondWith((async () => {
       try {
-        return await fetch(request, { cache: 'no-cache' });
-      } catch {
-        const cache = await caches.open(CACHE);
-        return await cache.match(HOME) ?? Response.error();
-      }
-    })());
-    return;
-  }
-
-  if (OFFLINE_FILES.includes(request.url)) {
-    event.respondWith((async () => {
+        const response = await fetch(event.request);
+        if (response.ok) return response;
+      } catch { /* Use the cached migration message offline. */ }
       const cache = await caches.open(CACHE);
-      return await cache.match(request) ?? fetch(request);
+      return await cache.match(url.href === icon ? icon : BASE) ?? Response.error();
     })());
   }
 });
