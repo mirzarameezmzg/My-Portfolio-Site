@@ -8,12 +8,24 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   let lastReply = '';
   let visibleReply = '';
   let replyVoice = 'en';
+  let lastDetected = 'en';
   const language = document.getElementById('guide-language');
   const mic = document.getElementById('guide-mic');
   const listen = document.getElementById('guide-listen');
   const voiceStatus = document.getElementById('guide-voice-status');
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speaker = window.speechSynthesis;
+  const voicePicker = document.getElementById('guide-voice');
+  const voiceChoice = document.getElementById('guide-voice-choice');
+  function updateVoices() {
+    const chosen = voicePicker.value;
+    const voices = speaker?.getVoices().filter(voice => voice.lang.toLowerCase().startsWith(replyVoice.slice(0,2))) ?? [];
+    voicePicker.replaceChildren(new Option('Browser default',''));
+    for (const voice of voices) voicePicker.add(new Option(voice.name, voice.voiceURI));
+    if (voices.some(voice => voice.voiceURI === chosen)) voicePicker.value = chosen;
+    voiceChoice.hidden = !lastReply || voices.length === 0;
+  }
+  speaker?.addEventListener('voiceschanged', updateVoices);
   let recognition;
   let utterance;
 
@@ -36,7 +48,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       }
       stopReading();
       try {
-        recognition.lang = language.value === 'ur' ? 'ur-PK' : 'en-PK';
+        recognition.lang = (language.value === 'ur' || (language.value === 'auto' && lastDetected === 'ur')) ? 'ur-PK' : 'en-PK';
         recognition.start();
         mic.setAttribute('aria-pressed', 'true');
         mic.setAttribute('aria-label', 'Stop dictation');
@@ -67,6 +79,8 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     recognition?.abort();
     const reply = new window.SpeechSynthesisUtterance(lastReply);
     reply.lang = replyVoice;
+    const selected = speaker.getVoices().find(voice => voice.voiceURI === voicePicker.value);
+    if (selected) reply.voice = selected;
     const reset = () => {
       if (utterance !== reply) return;
       utterance = undefined;
@@ -123,6 +137,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const hasEnglish = /[a-z]{3}/i.test(question);
     const isRoman = /\b(?:mujy|mujhe|ap|aap|kia|kya|chahye|chahiye|hai|hain|ka|ki|k|liy|batao|bnaty|banwana|kitny)\b/i.test(question);
     const detected = hasUrdu ? (hasEnglish ? 'both' : 'ur') : isRoman ? 'roman' : 'en';
+    lastDetected = detected;
     const mode = language.value === 'auto' ? detected : language.value;
     stopReading();
     voiceStatus.textContent = '';
@@ -165,6 +180,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     lastReply = mode === 'both' ? answer.en : answer[mode];
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
+    updateVoices();
     log.scrollTop = log.scrollHeight;
   }
   clear.addEventListener('click', () => {
@@ -178,6 +194,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     visibleReply = '';
     copy.hidden = true;
     listen.hidden = true;
+    voiceChoice.hidden = true;
     voiceStatus.textContent = 'Conversation cleared.';
   });
   const viewport = window.visualViewport;

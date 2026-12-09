@@ -526,7 +526,7 @@ stripButton.addEventListener('click', () => {
 #assistant-open{color:#FFF6EB;background:#101822;border-color:#A4EAD0}
 #portfolio-assistant{--bg:#101822;--ink:#FFF6EB;--mint:#A4EAD0;--line:#344452;background:#172330;color:var(--ink)}
 .guide-tagline,#guide-intro{color:#BDCCD1}
-#guide-copy[hidden]{display:none}
+#guide-copy[hidden],#guide-voice-choice[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){
  #assistant-open{transition:transform .16s ease}
  #assistant-open:hover{transform:translateY(-2px)}
@@ -558,6 +558,7 @@ stripButton.addEventListener('click', () => {
     <button class="button primary" type="submit">Send</button>
   </form>
   <p id="guide-voice-status" role="status"></p>
+  <label id="guide-voice-choice" class="guide-language" hidden>Reply voice <select id="guide-voice"></select></label>
   <div class="assistant-actions"><a href="#contact" id="guide-contact">Contact Mirza</a><button class="button" id="guide-clear" type="button">New chat</button><button class="button" id="guide-copy" type="button" hidden>Copy reply</button><button id="guide-listen" class="button" type="button" hidden>Read reply aloud</button></div>
   
 </dialog>
