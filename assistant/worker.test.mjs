@@ -32,7 +32,7 @@ async function accessToken(overrides={}){
 const validToken=await accessToken();
 let siteverify={success:true,hostname:'mirzarameez.com',action:'rahnuma_ask',challenge_ts:new Date().toISOString()};
 globalThis.fetch=async url=>{
- if(url===issuer+'/cdn-cgi/access/certs')return Response.json({keys:[jwk]});
+ if(url===issuer+'/cdn-cgi/access/certs'||url==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[jwk]});
  if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return Response.json(siteverify);
  throw new Error('Unexpected fetch');
 };
@@ -41,11 +41,17 @@ const env={ACCESS_TEAM_HOST:new URL(issuer).hostname,ACCESS_AUD:'test-audience',
  AI:{async run(_,body){calls++;lastPrompt=body.messages;assert.equal(body.max_tokens,240);return {response:raw};}}
 };
 const ask=(input=fixture,ip='192.0.2.1',settings=env,origin='https://mirzarameez.com', token=validToken, challenge='')=>worker.fetch(new Request('https://test.invalid/ask',{
- method:'POST',headers:{origin,'Cf-Access-Jwt-Assertion':token,'X-Rahnuma-Challenge':challenge,'content-type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify(input)
+ method:'POST',headers:{origin,authorization:'Bearer '+token,'Cf-Access-Jwt-Assertion':token,'X-Rahnuma-Challenge':challenge,'content-type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify(input)
 }),settings);
 assert.equal((await ask(fixture,undefined,env,'https://wrong.invalid')).status,403);
 for(const token of ['', validToken.replace(/\.[^.]+$/, '.AAAA'), await accessToken({exp:now-1}), await accessToken({aud:['other']}), await accessToken({email:'guest@example.test'})]){
  assert.equal((await ask(fixture,undefined,env,undefined,token)).status,403);
+}
+const googleEnv={...env,ACCESS_MODE:'google',GOOGLE_CLIENT_ID:'test-google-client',AI_ENABLED:'false'};
+const googleClaims={iss:'https://accounts.google.com',aud:'test-google-client',email_verified:true,sub:'owner-id'};
+assert.equal((await ask(fixture,undefined,googleEnv,undefined,await accessToken(googleClaims))).status,200);
+for(const bad of [{email_verified:false},{azp:'other-client'},{aud:'other-client'},{iss:issuer},{email:'guest@example.test'}]){
+ assert.equal((await ask(fixture,undefined,googleEnv,undefined,await accessToken({...googleClaims,...bad}))).status,403);
 }
 const publicEnv={...env,ACCESS_MODE:'public',TURNSTILE_SECRET:'mock',TURNSTILE_HOSTNAME:'mirzarameez.com'};
 assert.equal((await ask(fixture,undefined,publicEnv)).status,403);
