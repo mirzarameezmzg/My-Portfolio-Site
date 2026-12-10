@@ -5,6 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
+    "ACCESS_MODE": "qa",
     "AI_ENABLED": "false",
     "FREE_PLAN_CONFIRMED": "false",
     "SITE_ORIGINS": "https://rahnuma-release-preview.gallantacorn6.chatgpt.site"
