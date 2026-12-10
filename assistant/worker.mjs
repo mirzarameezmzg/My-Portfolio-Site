@@ -17,45 +17,20 @@ function json(body, status = 200, origin) {
   return new Response(JSON.stringify(body), {status, headers});
 }
 
-function base64url(value) {
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid encoding');
-  return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
-}
+// QA_CREDENTIAL contains a 256-bit hex token and its UTC expiration.
+async function qaVerified(request, env) {
+  if (env.ACCESS_MODE !== 'qa' || new URL(request.url).protocol !== 'https:') return false;
+  const config = /^(\d{13}):([a-f0-9]{64})$/.exec(env.QA_CREDENTIAL ?? '');
+  const candidate = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') ?? '');
+  if (!config || !candidate) return false;
+  const remaining = Number(config[1]) - Date.now();
+  if (remaining <= 0 || remaining > 4 * 60 * 60 * 1000) return false;
 
-async function ownerVerified(request, env) {
-  const google = env.ACCESS_MODE === 'google';
-  const token = google ? request.headers.get('Authorization')?.match(/^Bearer ([^ ]+)$/)?.[1] :
-    request.headers.get('Cf-Access-Jwt-Assertion');
-  const audience = google ? env.GOOGLE_CLIENT_ID : env.ACCESS_AUD;
-  if (!token || token.length > 8192 || !audience || !env.ACCESS_OWNER_EMAIL ||
-      (!google && !/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_TEAM_HOST ?? ''))) return false;
-  try {
-    const parts = token.split('.');
-    if (parts.length !== 3) return false;
-    const [header, claims] = parts.slice(0, 2).map(value => JSON.parse(new TextDecoder().decode(base64url(value))));
-    const issuer = google ? 'https://accounts.google.com' : 'https://' + env.ACCESS_TEAM_HOST;
-    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    const issuerVerified = claims.iss === issuer || (google && claims.iss === 'accounts.google.com');
-    const now = Math.floor(Date.now() / 1000);
-    if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !issuerVerified ||
-        !audiences.includes(audience) || (google && (claims.email_verified !== true ||
-          typeof claims.sub !== 'string' || !claims.sub || (claims.azp ?? audience) !== audience ||
-          (audiences.length > 1 && claims.azp !== audience))) ||
-        !Number.isSafeInteger(claims.exp) || claims.exp <= now ||
-        !Number.isSafeInteger(claims.iat) || claims.iat > now ||
-        (claims.nbf !== undefined && (!Number.isSafeInteger(claims.nbf) || claims.nbf > now)) ||
-        claims.email !== env.ACCESS_OWNER_EMAIL) return false;
-    const certs = google ? 'https://www.googleapis.com/oauth2/v3/certs' : issuer + '/cdn-cgi/access/certs';
-    const response = await fetch(certs, {
-      redirect: 'error', signal: AbortSignal.timeout(4000)
-    });
-    if (!response.ok) return false;
-    const { keys } = await response.json();
-    const jwk = keys.find(key => key.kid === header.kid && key.kty === 'RSA');
-    if (!jwk) return false;
-    const key = await crypto.subtle.importKey('jwk', jwk, {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'}, false, ['verify']);
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, base64url(parts[2]), encoder.encode(parts.slice(0, 2).join('.')));
-  } catch { return false; }
+  // Web Crypto verifies the MAC without a JavaScript string comparison.
+  const stored = encoder.encode(config[2]);
+  const key = await crypto.subtle.importKey('raw', stored, {name:'HMAC',hash:'SHA-256'}, false, ['sign','verify']);
+  const expected = await crypto.subtle.sign('HMAC', key, stored);
+  return await crypto.subtle.verify('HMAC', key, expected, encoder.encode(candidate[1]));
 }
 
 async function turnstileVerified(token, env) {
@@ -108,7 +83,7 @@ export default {
     if (request.method!=='POST') return json({error:'method'},405,origin);
     const publicMode = env.ACCESS_MODE === 'public';
     const challenge = publicMode ? request.headers.get('X-Rahnuma-Challenge') : null;
-    if (!(publicMode ? await turnstileVerified(challenge, env) : await ownerVerified(request, env))) {
+    if (!(publicMode ? await turnstileVerified(challenge, env) : await qaVerified(request, env))) {
       return json({error:'unauthorized'},403,origin);
     }
     const input=await readQuestion(request);
@@ -123,7 +98,7 @@ export default {
     if (!ip) return json({error:'unavailable'},503,origin);
     const day=new Date().toISOString().slice(0,10);
     const secret=await crypto.subtle.importKey('raw',encoder.encode(env.RATE_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-    const signature=await crypto.subtle.sign('HMAC',secret,encoder.encode(day+':'+ip));
+    const signature=await crypto.subtle.sign('HMAC',secret,encoder.encode(day+':'+(publicMode ? ip : 'qa-owner')));
     const key=Array.from(new Uint8Array(signature),x=>x.toString(16).padStart(2,'0')).join('');
     try {
       const gate=env.GATE.get(env.GATE.idFromName('global-v1'));
