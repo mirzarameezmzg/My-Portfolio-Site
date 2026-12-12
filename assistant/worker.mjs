@@ -33,19 +33,47 @@ async function qaVerified(request, env) {
   return await crypto.subtle.verify('HMAC', key, expected, encoder.encode(candidate[1]));
 }
 
+const siteverifyErrors = new Set(['missing-input-secret','invalid-input-secret','missing-input-response',
+  'invalid-input-response','bad-request','timeout-or-duplicate','internal-error']);
+
 async function turnstileVerified(token, env) {
-  if (!token || token.length > 2048 || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return false;
+  const diagnostic = env.AI_ENABLED === 'false' && env.FREE_PLAN_CONFIRMED === 'false';
+  function outcome(category, status, codes) {
+    if (diagnostic) console.info(JSON.stringify({event:'staging-siteverify',category,status,codes}));
+    return category === 'accepted';
+  }
+  if (!token || token.length > 2048) return outcome('missing-or-invalid-length');
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return outcome('missing-config');
+  const signal = AbortSignal.timeout(4000);
+  let response;
   try {
-    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
-      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token })
+    response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', redirect: 'error', signal,
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({secret:env.TURNSTILE_SECRET,response:token,idempotency_key:crypto.randomUUID()})
     });
-    if (!response.ok) return false;
-    const result = await response.json();
-    const age = Date.now() - Date.parse(result.challenge_ts);
-    return result.success === true && result.hostname === env.TURNSTILE_HOSTNAME &&
-      result.action === 'rahnuma_ask' && age >= 0 && age <= 300000;
-  } catch { return false; }
+  } catch (error) {
+    const message = typeof error?.message === 'string' ? error.message : '';
+    if (signal.aborted) return outcome('timeout');
+    if (/dns|ENOTFOUND|EAI_AGAIN/i.test(message)) return outcome('dns');
+    if (/tls|ssl|certificate/i.test(message)) return outcome('tls');
+    if (/connect|network|socket/i.test(message)) return outcome('connection');
+    return outcome('fetch-exception');
+  }
+  if (!response.ok) return outcome('upstream-http',response.status);
+  let result;
+  try { result = await response.json(); }
+  catch { return outcome(signal.aborted ? 'timeout' : 'invalid-json',response.status); }
+  if (!result || typeof result.success !== 'boolean') return outcome('invalid-json-shape',response.status);
+  if (!result.success) {
+    const codes = Array.isArray(result['error-codes']) ? result['error-codes'].filter(code => siteverifyErrors.has(code)) : [];
+    return outcome('provider-rejected',response.status,codes);
+  }
+  if (result.hostname !== env.TURNSTILE_HOSTNAME) return outcome('hostname-mismatch',response.status);
+  if (result.action !== 'rahnuma_ask') return outcome('action-mismatch',response.status);
+  const age = Date.now() - Date.parse(result.challenge_ts);
+  if (!(age >= 0 && age <= 300000)) return outcome('invalid-or-expired-timestamp',response.status);
+  return outcome('accepted',response.status);
 }
 
 async function readQuestion(request) {
