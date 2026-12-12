@@ -4,7 +4,7 @@ import { route } from './knowledge.mjs';
 import {ids,languages,prompt,retrieve,validate} from './generation.mjs';
 import {safe} from './privacy.mjs';
 
-export const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+export const DEFAULT_MODEL = '@cf/zai-org/glm-4.7-flash';
 const DAILY_LIMIT = 20;
 const MINUTE_LIMIT = 3;
 const MAX_QUESTION = 220;
