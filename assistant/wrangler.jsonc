@@ -9,7 +9,7 @@
     "AI_ENABLED": "false",
     "FREE_PLAN_CONFIRMED": "false",
     "SITE_ORIGINS": "https://rahnuma-release-preview.gallantacorn6.chatgpt.site",
-    "TURNSTILE_HOSTNAME": "rahnuma-release-preview.gallantacorn6.chatgpt.site"
+    "TURNSTILE_HOSTNAME": "hostname-mismatch.invalid"
   },
   "ai": {
     "binding": "AI"
