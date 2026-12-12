@@ -107,9 +107,74 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
 
   setupWhatsApp(dialog);
   const endpoint = dialog.dataset.endpoint;
+  const turnstileKey = dialog.dataset.turnstileSitekey;
+  let turnstileLoad;
+  function getTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!turnstileLoad) {
+      turnstileLoad = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        const timeout = setTimeout(fail, 6000);
+        function fail() {
+          clearTimeout(timeout);
+          script.remove();
+          reject(new Error('Verification unavailable'));
+        }
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.onerror = fail;
+        script.onload = () => {
+          clearTimeout(timeout);
+          if (window.turnstile) resolve(window.turnstile);
+          else fail();
+        };
+        document.head.append(script);
+      }).catch(error => {
+        turnstileLoad = undefined;
+        throw error;
+      });
+    }
+    return turnstileLoad;
+  }
+  async function challengeToken() {
+    if (!turnstileKey || !navigator.onLine || !dialog.open) throw new Error('Verification unavailable');
+    const turnstile = await getTurnstile();
+    if (!dialog.open) throw new Error('Dialog closed');
+    const container = document.createElement('div');
+    container.setAttribute('aria-label', 'Verify to use the online assistant');
+    field.closest('form').before(container);
+    let widget;
+    let timeout;
+    let cancel;
+    try {
+      return await new Promise((resolve, reject) => {
+        cancel = () => reject(new Error('Verification unavailable'));
+        timeout = setTimeout(cancel, 25000);
+        dialog.addEventListener('close', cancel, {once:true});
+        widget = turnstile.render(container, {
+          sitekey: turnstileKey,
+          action: 'rahnuma_ask',
+          appearance: 'interaction-only',
+          size: 'flexible',
+          retry: 'never',
+          'response-field': false,
+          callback: resolve,
+          'error-callback': cancel,
+          'expired-callback': cancel,
+          'timeout-callback': cancel,
+          'unsupported-callback': cancel
+        });
+      });
+    } finally {
+      clearTimeout(timeout);
+      dialog.removeEventListener('close', cancel);
+      if (widget !== undefined) turnstile.remove(widget);
+      container.remove();
+    }
+  }
   let history = [];
   let prior = [];
-  if (endpoint) document.getElementById('guide-intro').textContent += ' Questions and up to two recent turns may go to Cloudflare. Please omit personal details.';
+  if (endpoint && turnstileKey) document.getElementById('guide-intro').textContent += ' Questions and up to two recent turns may go to Cloudflare. Please omit personal details.';
   const clear = document.getElementById('guide-clear');
   const copy = document.getElementById('guide-copy');
   copy.hidden = true;
@@ -149,11 +214,13 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     addMessage(question, '', true);
     const id = route(question, lastTopic);
     let generated;
-    if(endpoint && safe(question.normalize('NFKC')) && id!=='hello'){
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello'){
       waiting=true;
       voiceStatus.textContent='Looking up portfolio information…';
       try {
-        const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+        const token = await challengeToken();
+        if (turn !== generation || !dialog.open) throw new Error('Request cancelled');
+        const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Rahnuma-Challenge':token},
           body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)});
         if(response.ok){
           const data=await response.json();
