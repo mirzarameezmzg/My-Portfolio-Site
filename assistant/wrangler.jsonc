@@ -1,17 +1,36 @@
 {
-  "name": "rahnuma",
+  "name": "rahnuma-staging",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "ACCESS_MODE": "qa",
+    "ACCESS_MODE": "public",
     "AI_ENABLED": "false",
     "FREE_PLAN_CONFIRMED": "false",
-    "SITE_ORIGINS": "https://rahnuma-release-preview.gallantacorn6.chatgpt.site"
+    "SITE_ORIGINS": "https://rahnuma-release-preview.gallantacorn6.chatgpt.site",
+    "TURNSTILE_HOSTNAME": "rahnuma-release-preview.gallantacorn6.chatgpt.site"
   },
-  "ai": {"binding": "AI"},
-  "durable_objects": {"bindings":[{"name":"GATE","class_name":"QuotaGate"}]},
-  "migrations": [{"tag":"v1","new_sqlite_classes":["QuotaGate"]}],
-  "observability": {"enabled": false}
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GATE",
+        "class_name": "QuotaGate"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "QuotaGate"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  }
 }
