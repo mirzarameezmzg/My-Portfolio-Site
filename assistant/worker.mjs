@@ -107,7 +107,10 @@ export default {
       const challengeHash = digest && Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
       const permitted=await gate.fetch('https://quota.internal/reserve',{method:'POST',body:JSON.stringify({key,challengeHash})});
       if (!permitted.ok) return json({error:'limited'},permitted.status===429?429:503,origin);
-      const result=await env.AI.run(DEFAULT_MODEL,{messages,max_tokens:240,temperature:0.2});
+      const result=await env.AI.run(DEFAULT_MODEL,{
+        messages,max_tokens:240,temperature:0.2,
+        chat_template_kwargs:{enable_thinking:false}
+      });
       const answer=validate(result?.response??result?.choices?.[0]?.message?.content,evidence,input.language);
       return answer?json(answer,200,origin):fallback();
     } catch {
