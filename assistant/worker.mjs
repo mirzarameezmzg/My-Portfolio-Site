@@ -38,7 +38,7 @@ async function turnstileVerified(token, env) {
   if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return 503;
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(6500),
       body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token })
     });
     if (!response.ok) return 502;
@@ -49,7 +49,7 @@ async function turnstileVerified(token, env) {
     if (result.action !== 'rahnuma_ask') return 422;
     if (!(age >= 0 && age <= 300000)) return 410;
     return 200;
-  } catch { return 502; }
+  } catch (error) { return error?.name === 'TimeoutError' ? 504 : 502; }
 }
 
 async function readQuestion(request) {
