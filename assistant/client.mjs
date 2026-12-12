@@ -231,7 +231,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       } catch { /* Local answers remain available without the backend. */ }
       if(turn!==generation)return;
       waiting=false;
-      voiceStatus.textContent=generated?'':'Verified local reply.';
+      voiceStatus.textContent=generated?(generated.answer_type==='evidence-selected'?'AI-selected portfolio facts.':'Online answer.'):'Verified local reply.';
     }
     const answer=getFact(id);
     if(generated)lastTopic=generated.sources[0];
