@@ -314,7 +314,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const originLabel = document.createElement('span');
     originLabel.className = 'guide-reply-origin';
     originLabel.dataset.mode = replyMode;
-    originLabel.textContent = ({generated:'AI-generated · portfolio references', 'server-fallback':'Local answer · online request accepted', 'connection-fallback':'Local answer · online service unavailable', local:'Local answer · portfolio knowledge'})[replyMode];
+    originLabel.textContent = ({generated:generated?.answer_type==='evidence-selected'?'AI-selected · verified portfolio facts':'Online answer · portfolio references', 'server-fallback':'Local answer · online request accepted', 'connection-fallback':'Local answer · online service unavailable', local:'Local answer · portfolio knowledge'})[replyMode];
     log.append(originLabel);
     const evidence=generated?generated.sources.map(getFact):[answer,...evidenceFor(id,question)];
     if(evidence[0].href){
