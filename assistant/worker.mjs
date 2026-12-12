@@ -37,7 +37,7 @@ async function turnstileVerified(token, env) {
   if (!token || token.length > 2048 || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return false;
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(4000),
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({secret:env.TURNSTILE_SECRET,response:token,idempotency_key:crypto.randomUUID()})
     });
