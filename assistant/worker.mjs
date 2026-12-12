@@ -34,22 +34,18 @@ async function qaVerified(request, env) {
 }
 
 async function turnstileVerified(token, env) {
-  if (!token || token.length > 2048) return 403;
-  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return 503;
+  if (!token || token.length > 2048 || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) return false;
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(6500),
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
       body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token })
     });
-    if (!response.ok) return 502;
+    if (!response.ok) return false;
     const result = await response.json();
     const age = Date.now() - Date.parse(result.challenge_ts);
-    if (result.success !== true) return result['error-codes']?.includes('invalid-input-secret') ? 503 : 403;
-    if (result.hostname !== env.TURNSTILE_HOSTNAME) return 421;
-    if (result.action !== 'rahnuma_ask') return 422;
-    if (!(age >= 0 && age <= 300000)) return 410;
-    return 200;
-  } catch (error) { return error?.name === 'TimeoutError' ? 504 : 502; }
+    return result.success === true && result.hostname === env.TURNSTILE_HOSTNAME &&
+      result.action === 'rahnuma_ask' && age >= 0 && age <= 300000;
+  } catch { return false; }
 }
 
 async function readQuestion(request) {
@@ -87,10 +83,8 @@ export default {
     if (request.method!=='POST') return json({error:'method'},405,origin);
     const publicMode = env.ACCESS_MODE === 'public';
     const challenge = publicMode ? request.headers.get('X-Rahnuma-Challenge') : null;
-    const verification = publicMode ? await turnstileVerified(challenge, env) :
-      await qaVerified(request, env) ? 200 : 403;
-    if (verification !== 200) {
-      return json({error:'unauthorized'},env.AI_ENABLED === 'false' ? verification : 403,origin);
+    if (!(publicMode ? await turnstileVerified(challenge, env) : await qaVerified(request, env))) {
+      return json({error:'unauthorized'},403,origin);
     }
     const input=await readQuestion(request);
     if(!input)return json({error:'invalid_question'},400,origin);
