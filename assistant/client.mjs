@@ -6,6 +6,58 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   const dialog = document.getElementById('portfolio-assistant');
   const field = document.getElementById('assistant-question');
   const log = document.getElementById('assistant-log');
+  const scroll = document.getElementById('guide-scroll');
+  const welcome = document.getElementById('guide-welcome');
+  const send = document.getElementById('guide-send');
+  const settings = document.getElementById('guide-settings');
+  const expand = document.getElementById('guide-expand');
+  const inquiry = document.getElementById('guide-inquiry');
+  const wa = document.getElementById('guide-wa');
+  const contextButton = document.getElementById('guide-context');
+  function scrollBottom() { scroll.scrollTop = scroll.scrollHeight; }
+  function resizeComposer() { field.style.height = '44px'; field.style.height = Math.min(112, Math.max(44, field.scrollHeight)) + 'px'; }
+  field.addEventListener('input', resizeComposer);
+  field.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!send.disabled && field.value.trim()) field.form.requestSubmit();
+    }
+  });
+  expand.addEventListener('click', () => {
+    const expanded = dialog.classList.toggle('guide-expanded');
+    expand.setAttribute('aria-pressed', String(expanded));
+    expand.setAttribute('aria-label', expanded ? 'Restore assistant size' : 'Expand assistant');
+    expand.title = expanded ? 'Restore assistant size' : 'Expand assistant';
+    scrollBottom();
+  });
+  inquiry.addEventListener('click', () => {
+    const opening = wa.hidden || !wa.open;
+    wa.hidden = !opening;
+    wa.open = opening;
+    inquiry.setAttribute('aria-expanded', String(opening));
+    if (opening) { wa.querySelector('summary').focus(); scrollBottom(); }
+  });
+  wa.addEventListener('toggle', () => {
+    if (!wa.open) wa.hidden = true;
+    inquiry.setAttribute('aria-expanded', String(wa.open && !wa.hidden));
+  });
+  dialog.addEventListener('click', event => {
+    if (settings.open && !settings.contains(event.target)) settings.open = false;
+  });
+  function updateContext() {
+    const map = {
+      '#chaskabox': ['What is ChaskaBox?', 'Explore ChaskaBox in more detail ↗'],
+      '#bandagi': ['What is Bandagi Ka Safar?', 'Learn about Bandagi Ka Safar ↗'],
+      '#services': ['What services does Mirza offer?', 'Find the right service for your project ↗'],
+      '#projects': ['What projects has Mirza worked on?', 'Explore the featured projects ↗'],
+      '#experience': ['How can a recruiter assess role fit?', 'Explore Mirza’s professional experience ↗'],
+      '#contact': ['What goes in a project brief?', 'Prepare a project inquiry ↗']
+    };
+    const item = map[location.hash];
+    contextButton.hidden = !item;
+    if (item) { contextButton.dataset.topic = item[0]; contextButton.textContent = item[1]; }
+  }
+
   let lastTopic;
   let lastReply = '';
   let visibleReply = '';
@@ -37,6 +89,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       speaker.cancel();
     }
     listen.textContent = 'Read reply aloud';
+    dialog.removeAttribute('data-speaking');
   }
 
   if (Recognition) {
@@ -61,6 +114,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     });
     recognition.addEventListener('result', event => {
       field.value = event.results[0][0].transcript.slice(0, field.maxLength);
+      resizeComposer();
       voiceStatus.textContent = 'Review your question, then tap Send.';
     });
     recognition.addEventListener('error', () => {
@@ -86,6 +140,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const reset = () => {
       if (utterance !== reply) return;
       utterance = undefined;
+      dialog.removeAttribute('data-speaking');
       listen.textContent = 'Read reply aloud';
     };
     reply.addEventListener('end', reset);
@@ -96,12 +151,14 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     });
     voiceStatus.textContent = '';
     utterance = reply;
+    dialog.dataset.speaking = 'true';
     listen.textContent = 'Stop reading';
     speaker.speak(reply);
   });
   dialog.addEventListener('close', () => {
     recognition?.abort();
     stopReading();
+    settings.open = false;
     voiceStatus.textContent = '';
   });
 
@@ -142,6 +199,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     if (!dialog.open) throw new Error('Dialog closed');
     const container = document.createElement('div');
     container.setAttribute('aria-label', 'Verify to use the online assistant');
+    container.className = 'guide-challenge';
     field.closest('form').before(container);
     let widget;
     let timeout;
@@ -174,7 +232,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   }
   let history = [];
   let prior = [];
-  if (endpoint && turnstileKey) document.getElementById('guide-intro').textContent += ' Questions and up to two recent turns may go to Cloudflare. Please omit personal details.';
+  if (endpoint && turnstileKey) document.getElementById('guide-privacy').textContent = 'Questions and up to two recent turns may go to Cloudflare. Avoid sharing personal details.';
   const clear = document.getElementById('guide-clear');
   const copy = document.getElementById('guide-copy');
   copy.hidden = true;
@@ -194,6 +252,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       message.className = 'visitor-message';
       message.dir = 'auto';
     } else {
+      message.className = 'guide-reply';
       message.lang = lang;
       message.dir = lang === 'ur' ? 'rtl' : 'ltr';
     }
@@ -211,11 +270,19 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const mode = language.value === 'auto' ? detected : language.value;
     stopReading();
     voiceStatus.textContent = '';
+    welcome.hidden = true;
+    wa.open = false;
+    wa.hidden = true;
+    inquiry.setAttribute('aria-expanded', 'false');
     addMessage(question, '', true);
+    scrollBottom();
     const id = route(question, lastTopic);
     let generated;
+    let replyMode = 'local';
     if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello'){
       waiting=true;
+      send.disabled=true;
+      replyMode='connection-fallback';
       voiceStatus.textContent='Looking up portfolio information…';
       try {
         const token = await challengeToken();
@@ -224,6 +291,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
           body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)});
         if(response.ok){
           const data=await response.json();
+          if(data?.mode==='fallback')replyMode='server-fallback';
           if(data?.mode==='generated' && typeof data.answer==='string' && data.answer.length<=650 &&
              Array.isArray(data.sources) && data.sources.length>0 && data.sources.length<=3 &&
              data.sources.every(source=>typeof source==='string'&&getFact(source)!==messages.unknown&&getFact(source).href))generated=data;
@@ -231,7 +299,9 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       } catch { /* Local answers remain available without the backend. */ }
       if(turn!==generation)return;
       waiting=false;
-      voiceStatus.textContent=generated?'':'Verified local reply.';
+      send.disabled=false;
+      if(generated)replyMode='generated';
+      voiceStatus.textContent='';
     }
     const answer=getFact(id);
     if(generated)lastTopic=generated.sources[0];
@@ -241,6 +311,11 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const languages=mode==='both'?['en','ur']:[mode];
     if(generated)addMessage(generated.answer,mode==='roman'?'ur-Latn':mode==='both'?'en':mode);
     else for(const lang of languages)addMessage(answer[lang],lang==='roman'?'ur-Latn':lang);
+    const originLabel = document.createElement('span');
+    originLabel.className = 'guide-reply-origin';
+    originLabel.dataset.mode = replyMode;
+    originLabel.textContent = ({generated:'AI-generated · portfolio references', 'server-fallback':'Local answer · online request accepted', 'connection-fallback':'Local answer · online service unavailable', local:'Local answer · portfolio knowledge'})[replyMode];
+    log.append(originLabel);
     const evidence=generated?generated.sources.map(getFact):[answer,...evidenceFor(id,question)];
     if(evidence[0].href){
       const row = document.createElement('div');
@@ -248,7 +323,14 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       for (const source of evidence) {
         const link = document.createElement('a');
         link.href = source.href;
-        link.textContent = source.label;
+        const images = {'#chaskabox':'assets/chaskabox-live.webp','#bandagi':'assets/bandagi.webp'};
+        if (images[source.href]) {
+          const thumbnail = document.createElement('img');
+          thumbnail.src = images[source.href]; thumbnail.alt = ''; thumbnail.width = 48; thumbnail.height = 36;
+          link.append(thumbnail);
+        }
+        const label = document.createElement('span'); label.textContent = source.label; link.append(label);
+        const arrow = document.createElement('span'); arrow.className = 'guide-source-arrow'; arrow.setAttribute('aria-hidden','true'); arrow.textContent = '↗'; link.append(arrow);
         if (source.href.startsWith('#')) link.addEventListener('click', () => dialog.close());
         row.append(link);
       }
@@ -261,14 +343,21 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
     updateVoices();
-    log.scrollTop = log.scrollHeight;
+    scrollBottom();
   }
   clear.addEventListener('click', () => {
     generation++;
     waiting = false;
+    send.disabled = false;
     stopReading();
     recognition?.abort();
     log.replaceChildren();
+    welcome.hidden = false;
+    wa.open = false; wa.hidden = true;
+    inquiry.setAttribute('aria-expanded','false');
+    settings.open = false;
+    field.value = ''; resizeComposer();
+    updateContext(); scroll.scrollTop = 0;
     lastTopic = undefined;
     history = [];
     prior = [];
@@ -290,8 +379,9 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   viewport?.addEventListener('scroll', fitGuideToViewport);
   document.getElementById('assistant-open').addEventListener('click', () => {
     dialog.showModal();
+    updateContext();
     fitGuideToViewport();
-    log.scrollTop = log.scrollHeight;
+    scrollBottom();
   });
   document.getElementById('assistant-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -299,9 +389,10 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     if (!question || waiting) return;
     respond(question);
     field.value = '';
+    resizeComposer();
   });
   for (const button of dialog.querySelectorAll('[data-topic]')) {
-    button.addEventListener('click', () => respond(button.dataset.topic));
+    button.addEventListener('click', () => { if (button.dataset.topic) respond(button.dataset.topic); });
   }
   document.getElementById('guide-contact').addEventListener('click', () => dialog.close());
   document.getElementById('assistant-open').hidden = false;
