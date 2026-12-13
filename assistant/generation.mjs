@@ -3,7 +3,7 @@ export const languages=new Set(['en','ur','roman','both']);
 export const ids=new Set([...Object.keys(facts),'recruiter','documentation','scope']);
 // Server-only focused facts; parent IDs remain stable for existing clients.
 const facets = Object.freeze({
- 'chaskabox.catalogue': {parent:'chaskabox',match:/\b(?:catalog(?:ue)?|product listings?)\b|کیٹلاگ|مصنوعات کی فہرست/iu,en:'ChaskaBox includes product catalogue management in its e-commerce scope.',ur:'چسکا باکس کے ای کامرس پروجیکٹ میں پروڈکٹ کیٹلاگ کی تنظیم شامل ہے۔',roman:'ChaskaBox ke e-commerce project mein product catalogue management shamil hai.'},
+ 'chaskabox.catalogue': {parent:'chaskabox',match:/\b(?:catalog(?:ue)?|product listings?)\b|ک[یے]ٹ\s*(?:ا)?لاگ|پروڈکٹس? کی فہرست|مصنوعات کی فہرست/iu,en:'ChaskaBox includes product catalogue management in its e-commerce scope.',ur:'چسکا باکس کے ای کامرس پروجیکٹ میں پروڈکٹ کیٹلاگ کی تنظیم شامل ہے۔',roman:'ChaskaBox ke e-commerce project mein product catalogue management shamil hai.'},
  'chaskabox.search': {parent:'chaskabox',match:/\b(?:search|semantic|talash)\b|سرچ|تلاش/iu,en:'ChaskaBox includes AI-assisted product search. Search-quality measurements and individual implementation details are not established by the portfolio.',ur:'چسکا باکس میں اے آئی کی مدد سے پروڈکٹ سرچ شامل ہے۔ سرچ کے معیار کی پیمائش اور انفرادی نفاذ کی تفصیلات کی تصدیق نہیں ہوئی۔',roman:'ChaskaBox mein AI-assisted product search shamil hai. Search quality ki measurement aur individual implementation details verify nahi hui hain.'},
  'chaskabox.seo': {parent:'chaskabox',match:/\b(?:seo|search engine optimization|ranking)\b|ایس\s*ای\s*او|درجہ بندی/iu,en:'Technical SEO is part of ChaskaBox’s project scope. Measured ranking gains are not established by the portfolio.',ur:'چسکا باکس کے پروجیکٹ میں تکنیکی ایس ای او شامل ہے۔ رینکنگ میں اضافے کی پیمائش کی تصدیق نہیں ہوئی۔',roman:'ChaskaBox ke project scope mein technical SEO shamil hai. Ranking mein izafe ki measurement verify nahi hui.'},
  'chaskabox.role': {parent:'chaskabox',match:/\b(?:role|contribution|ownership|personally|kirdar|zimmedari)\b|کردار|ذمہ داری/iu,en:'Mirza reviewed ChaskaBox mobile layouts, prioritized category navigation and clearer ordering copy, and selected four layout directions. Individual implementation ownership is unverified.',ur:'مرزا رمیض نے چسکا باکس کے موبائل لے آؤٹس کا جائزہ لیا، کیٹیگری نیویگیشن اور آرڈر کی واضح عبارت کو ترجیح دی اور چار لے آؤٹ منتخب کیے۔ انفرادی تکنیکی نفاذ کی تصدیق نہیں ہوئی۔',roman:'Mirza ne ChaskaBox ke mobile layouts review kiye, category navigation aur ordering copy ko priority di aur chaar layout directions select kiye. Individual implementation ownership verify nahi hui.'},
@@ -31,8 +31,10 @@ export function retrieve({question,history,prior,language}){
       (prior.includes(f.parent) && (current==='unknown'||current==='web'||current==='sourcing'))))
     .map(([id])=>({id,text:approvedText(id,language)}));
   const candidates = specific.slice(0,3);
+  const focusedParents = new Set(candidates.map(item=>parentOf(item.id)));
   for(const item of broad) {
     if(candidates.length>=4)break;
+    if(focusedParents.has(item.id))continue;
     candidates.push({id:item.id,text:item.text});
   }
   return candidates;
