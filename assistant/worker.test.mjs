@@ -29,7 +29,7 @@ globalThis.fetch=async url=>{
 const env={ACCESS_MODE:'qa',QA_CREDENTIAL:expiration+':'+validToken,
  SITE_ORIGINS:'https://mirzarameez.com',AI_ENABLED:'true',FREE_PLAN_CONFIRMED:'true',RATE_KEY:'local-only',
  GATE:{idFromName:x=>x,get:()=>({fetch:(url,init)=>gate.fetch(new Request(url,init))})},
- AI:{async run(_,body){calls++;lastPrompt=body.messages;assert.equal(body.max_tokens,240);return {response:raw};}}
+ AI:{async run(_,body){calls++;lastPrompt=body.messages;assert.equal(body.max_tokens,240);return {response:JSON.stringify({ids:[JSON.parse(lastPrompt[1].content).evidence[0].id]})};}}
 };
 const ask=(input=fixture,ip='192.0.2.1',settings=env,origin='https://mirzarameez.com', token=validToken, challenge='')=>worker.fetch(new Request('https://test.invalid/ask',{
  method:'POST',headers:{origin,authorization:'Bearer '+token,'X-Rahnuma-Challenge':challenge,'content-type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify(input)
@@ -102,8 +102,14 @@ for(const [question,parent,id] of [["What about product search?","chaskabox","ch
   assert.equal(validate(JSON.stringify({ids:[id,parent]}),[...evidence,{id:parent,text:'parent'}],language),null);
  }
 }
+for(const question of ['اس کے کیٹلاگ کے بارے میں بتائیں','کیٹ لاگ کا بتائیں','اس کے کیٹالاگ کا کیا کام ہے؟','Catalogue ka batao','What about its catalogue?']){
+ const candidates=retrieve({question,language:'ur',prior:['chaskabox'],history:[fixture.question]});
+ assert.equal(candidates[0]?.id,'chaskabox.catalogue',question);
+ assert.ok(!candidates.some(entry=>entry.id==='chaskabox'),question);
+}
 const result=await (await ask({...fixture,question:'What about the catalogue?',history:[fixture.question],prior:['chaskabox']})).json();
-assert.equal(result.answer,fact.en);
+assert.match(result.answer,/product catalogue management/);
+assert.doesNotMatch(result.answer,/technical SEO/);
 assert.equal(result.answer_type,'evidence-selected');
 assert.match(lastPrompt[1].content,/How does ChaskaBox show relevant retail work/);
 const same=await Promise.all(Array.from({length:5},(_,i)=>ask(fixture,'192.0.2.'+(i+2))));
