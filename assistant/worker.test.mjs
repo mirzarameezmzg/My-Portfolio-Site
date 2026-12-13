@@ -90,6 +90,18 @@ assert.equal(validate(raw,evidence,'ur').answer,fact.ur);
 assert.equal(validate(raw,evidence,'roman').answer,fact.roman);
 assert.equal(validate(raw,evidence,'both').answer,fact.en+'\n'+fact.ur);
 assert.equal(validate(raw,evidence,'xml'),null);
+// Focused evidence retains the existing parent source contract.
+for(const [question,parent,id] of [["What about product search?","chaskabox","chaskabox.search"],["Catalogue ka kya role hai?","chaskabox","chaskabox.catalogue"],["چسکا باکس کی سرچ کے بارے میں بتائیں","chaskabox","chaskabox.search"],["ChaskaBox technical SEO","chaskabox","chaskabox.seo"],["ChaskaBox mein Mirza ka kirdar?","chaskabox","chaskabox.role"],["ALIF GROUP mein kya role hai?","experience","experience.sourcing"],["YouTube Automation Agents production ready?","youtube","youtube.status"],["Do you write SOPs?","writing","writing.sop"]]){
+ for(const language of ['en','ur','roman','both']){
+  const evidence=retrieve({question,history:[],prior:[parent],language});
+  assert.ok(evidence.some(e=>e.id===id));
+  const result=validate(JSON.stringify({ids:[id]}),evidence,language);
+  assert.deepEqual(result.sources,[parent]);
+  assert.equal(result.answer,validate(JSON.stringify({ids:[id]}),[{id,text:'untrusted model output'}],language).answer);
+  assert.equal(validate(JSON.stringify({ids:[id],text:'fabrication'}),evidence,language),null);
+  assert.equal(validate(JSON.stringify({ids:[id,parent]}),[...evidence,{id:parent,text:'parent'}],language),null);
+ }
+}
 const result=await (await ask({...fixture,question:'What about the catalogue?',history:[fixture.question],prior:['chaskabox']})).json();
 assert.equal(result.answer,fact.en);
 assert.equal(result.answer_type,'evidence-selected');
