@@ -109,6 +109,7 @@ export default {
       if (!permitted.ok) return json({error:'limited'},permitted.status===429?429:503,origin);
       const result=await env.AI.run(DEFAULT_MODEL,{
         messages,max_tokens:240,temperature:0.2,
+        response_format:{type:'json_object'},
         chat_template_kwargs:{enable_thinking:false}
       });
       const answer=validate(result?.response??result?.choices?.[0]?.message?.content,evidence,input.language);
