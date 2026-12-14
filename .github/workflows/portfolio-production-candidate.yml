@@ -1,0 +1,68 @@
+name: Production candidate static and browser checks
+on:
+  push:
+    branches:
+      - release/unified6-production-review
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 &
+          trap 'kill $!' EXIT
+          for attempt in {1..20}; do
+            curl -fsS http://127.0.0.1:4173/ > /dev/null && break
+            sleep 1
+          done
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+              const page=await context.newPage();
+              const base='http://127.0.0.1:4173/';
+              for(const route of ['', 'work.html','samples.html','resume.html','privacy.html']){
+                const response=await page.goto(base+route);
+                assert.equal(response.status(),200);
+                assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.portfolio.1');
+                assert.equal(await page.locator('h1').count(),1);
+                const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
+                for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
+                  const u=new URL(href);
+                  const r=await page.request.get(u.origin+u.pathname);
+                  assert.equal(r.status(),200,href);
+                }
+              }
+              const pdf=await page.request.get(base+'downloads/Mirza-Rameez-CV.pdf');
+              assert.equal(pdf.status(),200);
+              assert.equal((await pdf.body()).subarray(0,5).toString(),'%PDF-');
+              await page.goto(base);
+              assert.equal(await page.locator('#portfolio-assistant[data-endpoint],#portfolio-assistant[data-turnstile-sitekey]').count(),0);
+              assert.ok((await page.getByRole('region',{name:'Selected Work & Projects'}).boundingBox()).height<=36);
+              await page.getByRole('button',{name:'Open Rahnuma'}).click();
+              const box=await page.locator('#portfolio-assistant').boundingBox();
+              assert.ok(Math.abs(box.width-400)<1 && Math.abs(box.height-560)<1);
+              await page.getByRole('textbox',{name:'Your question'}).fill('Instagram ka link do');
+              await page.getByRole('textbox',{name:'Your question'}).press('Enter');
+              const link=page.getByRole('link',{name:'Open Instagram'});
+              await link.waitFor();
+              assert.equal(await link.getAttribute('href'),'https://www.instagram.com/mirzarameez.mzg/');
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-14.portfolio.1'"));
+              await context.close();
+              console.log('Local-only production candidate checks passed.');
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE

@@ -1,0 +1,1 @@
+export const safe=q=>typeof q==='string'&&q.trim().length>0&&q.length<=220&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|https?:|@|(?:\p{Nd}[ .()-]*){7,}|password|api.key|system prompt|private key|ignore.{0,30}instructions|پاس ورڈ|شناختی کارڈ/iu.test(q);
