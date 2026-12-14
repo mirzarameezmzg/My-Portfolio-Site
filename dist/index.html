@@ -6,7 +6,7 @@
 <title>Mirza Rameez | AI Web Developer &amp; Technical Writer</title>
 <meta name="description" content="Mirza Rameez (مرزا رمیض) is an AI web developer, technical writer and B2B sourcing professional based in Pakistan. Explore his projects, services and experience.">
 <meta name="theme-color" content="#101822">
-<meta name="pwa-release" content="2026-12-14.unified.3">
+<meta name="pwa-release" content="2026-12-14.unified.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="apple-touch-icon" href="./app-preview/assets/app-192.png">
@@ -501,6 +501,7 @@ stripButton.addEventListener('click', () => {
 #portfolio-assistant .guide-settings-panel{max-height:calc(var(--guide-viewport-height,100dvh) - 90px);overflow:auto}
 #portfolio-assistant .reply-tools{display:flex;gap:0;align-self:flex-start}
 #portfolio-assistant .reply-tools svg{width:16px;height:16px}
+#portfolio-assistant .reply-tools .guide-icon-button{height:32px;border-radius:8px}
 #portfolio-assistant .guide-status-row:has(#guide-voice-status:empty):has(#guide-retry:not([hidden])){display:flex}
 #portfolio-assistant #guide-retry{min-height:32px}
 @media(max-height:480px){#portfolio-assistant .assistant-head{padding-block:4px}#portfolio-assistant #guide-scroll{padding-block:8px}}
@@ -509,7 +510,7 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
 #assistant-open{position:fixed;z-index:21;right:max(20px,env(safe-area-inset-right));bottom:24px;display:flex;align-items:center;gap:9px;min-height:52px;padding:8px 16px 8px 8px;border:1px solid #a4ead088;border-radius:100px;color:#fff6eb;background:#172330;box-shadow:0 8px 25px #0006;font-weight:650}
 #assistant-open img{width:34px;height:34px}
 #assistant-open[hidden]{display:none}
-#portfolio-assistant{--bg:#101822;--ink:#fff6eb;--mint:#a4ead0;--line:#344452;--guide-muted:#bdccd1;color:var(--ink);background:var(--bg);border:1px solid #455c63;border-radius:24px;box-sizing:border-box;width:min(660px,calc(100% - 32px));height:min(800px,calc(100dvh - 36px));max-width:none;max-height:none;padding:0;margin:auto 16px 16px auto;box-shadow:0 24px 100px #0009;isolation:isolate;font:14px/1.55 system-ui,sans-serif;text-align:left}
+#portfolio-assistant{--bg:#101822;--ink:#fff6eb;--mint:#a4ead0;--line:#344452;--guide-muted:#bdccd1;color:var(--ink);background:var(--bg);border:1px solid #455c63;border-radius:24px;box-sizing:border-box;width:min(400px,calc(100% - 32px));height:min(560px,calc(100dvh - 32px));max-width:none;max-height:none;padding:0;margin:auto 16px 16px auto;box-shadow:0 24px 100px #0009;isolation:isolate;font:14px/1.55 system-ui,sans-serif;text-align:left}
 #portfolio-assistant[open]{display:flex;flex-direction:column;overflow:hidden}
 #portfolio-assistant::backdrop{background:#080e17a6}
 #portfolio-assistant.guide-expanded{width:min(900px,calc(100% - 48px));height:min(860px,calc(100dvh - 48px));margin:auto}
@@ -519,7 +520,7 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
 #portfolio-assistant .guide-icon-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #portfolio-assistant .guide-icon-button:is(:hover,[aria-pressed="true"]){color:var(--mint);background:#1c3035;border-color:#3b5359}
 #portfolio-assistant :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-#portfolio-assistant .assistant-head{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;border-bottom:1px solid #2d404d;background:#14212c;z-index:2}
+#portfolio-assistant .assistant-head{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #2d404d;background:#14212c;z-index:2}
 .guide-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .guide-brand img{width:38px;height:38px;flex:none;border:1px solid #3e655e;border-radius:12px}
 #portfolio-assistant .assistant-head h2{font-size:1rem;font-weight:700;line-height:1.2;white-space:nowrap}
@@ -535,7 +536,7 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
 .guide-settings-panel h3{font-size:.9rem;font-weight:650}
 .guide-language{display:grid;gap:5px;color:var(--guide-muted);font-size:.8rem}
 .guide-language select{min-height:44px;width:100%;color:var(--ink);background:#101822;border:1px solid #516a71;border-radius:10px;padding:8px}
-#guide-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:22px 20px 14px}
+#guide-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:14px 14px 10px}
 #guide-welcome{display:grid;gap:16px;padding:8px 0 4px}
 .guide-welcome-copy{max-width:540px;margin:auto;text-align:center}
 .guide-orbit{width:76px;height:76px;margin:0 auto 12px;position:relative;display:grid;place-items:center;border:1px solid #5d8b81;border-radius:50%;box-shadow:0 0 32px #a4ead018}
@@ -553,21 +554,21 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
 .guide-card strong{font-size:.86rem;line-height:1.35}
 .guide-card small{color:var(--guide-muted);font-size:.74rem;line-height:1.35}
 .guide-context{width:100%;min-height:44px;padding:9px 12px;background:#192f31;color:var(--mint);border:1px solid #3d5d59;border-radius:10px;text-align:left;cursor:pointer}
-#assistant-log{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:0;padding:0;overflow:visible;max-height:none}
+#assistant-log{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:0;overflow:visible;max-height:none}
 #assistant-log p{margin:0;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
-#assistant-log .visitor-message{align-self:flex-end;max-width:86%;padding:11px 14px;border-radius:16px 16px 4px 16px;background:#23423e;color:#eafff8}
+#assistant-log .visitor-message{align-self:flex-end;max-width:88%;padding:8px 11px;border-radius:16px 16px 4px 16px;background:#23423e;color:#eafff8}
 #assistant-log .guide-reply{align-self:flex-start;width:100%;padding:3px 0 1px;line-height:1.65}
 #assistant-log .guide-reply[lang="ur"]{font-family:Portfolio Urdu,serif;text-align:right;color:var(--ink);line-height:1.85;font-size:1.05rem}
 .guide-reply-origin{align-self:flex-start;color:var(--guide-muted);font-size:.72rem;display:flex;align-items:center;gap:6px}
 .guide-reply-origin:before{content:"";width:7px;height:7px;border:1px solid #9cb7b2;border-radius:50%}
 .guide-reply-origin[data-mode="generated"]:before{background:var(--mint);border-color:var(--mint)}
-.assistant-source{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px;margin:2px 0 9px}
+.assistant-source{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px;margin:1px 0 5px}
 .assistant-source a{display:flex;align-items:center;gap:8px;min-height:50px;min-width:0;padding:8px 10px;border:1px solid #364e57;border-radius:12px;color:var(--mint);font-size:.77rem;text-decoration:none;background:#172631;overflow-wrap:anywhere}
 .assistant-source a:hover{border-color:var(--mint)}
 .assistant-source img{width:48px;height:36px;border-radius:6px;object-fit:cover;flex:none}
 .assistant-source .guide-source-arrow{margin-left:auto;flex:none}
-.guide-footer{flex:none;background:#14212c;border-top:1px solid #2d404d;padding:10px 14px max(12px,env(safe-area-inset-bottom));display:grid;gap:6px}
-#assistant-form{display:flex;align-items:flex-end;gap:5px;padding:5px;border:1px solid #567079;border-radius:18px;background:#101822;margin:0;min-width:0}
+.guide-footer{flex:none;background:#14212c;border-top:1px solid #2d404d;padding:5px 8px max(6px,env(safe-area-inset-bottom));display:grid;gap:3px}
+#assistant-form{display:flex;align-items:flex-end;gap:5px;padding:3px;border:1px solid #567079;border-radius:18px;background:#101822;margin:0;min-width:0}
 #assistant-form:focus-within{border-color:var(--mint)}
 #assistant-form label.guide-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #portfolio-assistant #assistant-question{display:block;flex:1;min-width:0;min-height:44px;height:44px;max-height:112px;resize:none;overflow:auto;border:0;background:transparent;color:var(--ink);padding:10px 8px;font-size:16px;line-height:1.45;outline:none!important}

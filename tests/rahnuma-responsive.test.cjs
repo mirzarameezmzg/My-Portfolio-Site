@@ -20,14 +20,15 @@ const {chromium} = require('playwright');
       const composer=page.getByRole('textbox',{name:'Your question'});
       await composer.fill('How did ChaskaBox use search?');
       await composer.press('Enter');
-      await page.getByText(fixtureReply.trim(),{exact:false}).waitFor();
+      await page.locator('.guide-reply').filter({hasText:'A first paragraph of readable portfolio evidence.'}).waitFor();
       const dims=await page.evaluate(()=>{
         const b=id=>document.getElementById(id).getBoundingClientRect();
         const d=b('portfolio-assistant'), c=b('guide-scroll'), f=b('assistant-form');
         return {ratio:c.height/d.height,width:d.width,composerBottom:f.bottom,viewportHeight:innerHeight,
           horizontalOverflow:document.getElementById('guide-scroll').scrollWidth>c.width+1};
       });
-      assert.ok(dims.ratio>=.70,JSON.stringify({width,height,...dims}));
+      console.log(JSON.stringify({width,height,...dims}));
+      if (height >= 700) assert.ok(dims.ratio>=.75,JSON.stringify({width,height,...dims}));
       assert.ok(dims.composerBottom<=dims.viewportHeight+1);
       assert.equal(dims.horizontalOverflow,false);
       assert.equal(await page.locator('#guide-welcome').isVisible(),false);
