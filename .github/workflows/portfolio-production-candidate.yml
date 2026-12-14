@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - release/unified6-production-review
+      - main
 permissions:
   contents: read
 jobs:
@@ -53,7 +54,10 @@ jobs:
               assert.equal(await page.locator('#portfolio-assistant[data-endpoint],#portfolio-assistant[data-turnstile-sitekey]').count(),0);
               assert.ok((await page.getByRole('region',{name:'Selected Work & Projects'}).boundingBox()).height<=36);
               await page.getByRole('button',{name:'Open Rahnuma'}).click();
+              await page.locator('#portfolio-assistant[open]').waitFor({state:'visible'});
+              await page.getByRole('textbox',{name:'Your question'}).waitFor({state:'visible'});
               const box=await page.locator('#portfolio-assistant').boundingBox();
+              assert.ok(box,'Rahnuma panel must be visible');
               assert.ok(Math.abs(box.width-400)<1 && Math.abs(box.height-560)<1);
               await page.getByRole('textbox',{name:'Your question'}).fill('Instagram ka link do');
               await page.getByRole('textbox',{name:'Your question'}).press('Enter');
