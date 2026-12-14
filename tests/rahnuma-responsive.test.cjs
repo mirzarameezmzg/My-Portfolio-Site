@@ -41,5 +41,50 @@ const {chromium} = require('playwright');
       console.log(JSON.stringify({width,height,percent:Math.round(dims.ratio*1000)/10,axe:violations}));
       await page.close();
     }
+    const context = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+    const page = await context.newPage();
+    await page.route('https://challenges.cloudflare.com/**', route=>route.fulfill({
+      contentType:'text/javascript',
+      body:"window.turnstile={render(_element,options){queueMicrotask(()=>options.callback('fixture'));return 1},remove(){}}"
+    }));
+    const replyByLanguage = {
+      en:'ChaskaBox demonstrates mobile storefront navigation, category discovery and clearer ordering copy. ',
+      ur:'چسکا باکس میں موبائل پر مصنوعات کی فہرست، زمرے اور آرڈر کا تجربہ دیکھا گیا۔ ',
+      roman:'ChaskaBox mein mobile storefront, categories aur order ki wazahat ka jaiza liya gaya. '
+    };
+    await page.route('https://*.workers.dev/ask',route=>{
+      const lang=route.request().postDataJSON().language;
+      return route.fulfill({json:{mode:'generated',answer_type:'evidence-selected',sources:['chaskabox'],answer:replyByLanguage[lang].repeat(10).slice(0,620)}});
+    });
+    await page.goto('http://127.0.0.1:4173/');
+    await page.getByRole('button',{name:'Open Rahnuma'}).click();
+    const field=page.getByRole('textbox',{name:'Your question'});
+    const replies=page.locator('#assistant-log .guide-reply');
+    const questions=[
+      ['What did ChaskaBox review?','en'],
+      ['چسکا باکس کی تفصیل بتائیں','ur'],
+      ['ChaskaBox ka project kya hai?','ur-Latn']
+    ];
+    for(let i=0;i<10;i++){
+      if(i===5) await page.getByRole('button',{name:'Expand assistant'}).click();
+      const [question,lang]=questions[i%questions.length];
+      await field.fill(question);
+      await field.press('Enter');
+      await replies.nth(i).waitFor();
+      assert.equal(await replies.nth(i).getAttribute('lang'),lang);
+      assert.equal(await replies.nth(i).getAttribute('dir'),lang==='ur'?'rtl':'ltr');
+      assert.ok((await replies.nth(i).textContent()).length>=600);
+    }
+    await field.fill('اس کے کیٹلاگ کے بارے میں بتائیں');
+    const started=Date.now();
+    await field.press('Enter');
+    await replies.nth(10).waitFor();
+    assert.match(await replies.nth(10).textContent(),/پروڈکٹ کیٹلاگ/);
+    const observedMs=Date.now()-started;
+    await page.getByRole('button',{name:'Restore assistant size'}).click();
+    assert.equal(await replies.count(),11);
+    assert.equal(await page.locator('#assistant-log .visitor-message').count(),11);
+    console.log(JSON.stringify({messages:22,longFixtureReplies:10,urduCatalogueVisibleByMs:observedMs}));
+    await context.close();
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
