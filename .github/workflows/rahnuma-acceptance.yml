@@ -20,6 +20,10 @@ jobs:
           node-version: 22
       - run: npm install --no-save --ignore-scripts playwright@1.57.0 axe-core@4.11.1
       - run: npx playwright install --with-deps chromium
+      - run: python3 tests/fixtures/check-static.py dist
+      - run: node tests/fixtures/offline-current.cjs dist
+      - run: node --test assistant/worker.test.mjs
+      - run: node assistant/benchmark-retrieval.mjs
       - run: node --test tests/rahnuma-context.test.mjs
       - run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory dist &
