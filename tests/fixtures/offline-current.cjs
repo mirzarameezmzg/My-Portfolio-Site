@@ -6,6 +6,7 @@ const base='https://example.invalid/';
 const routes=['','work.html','samples.html','resume.html','privacy.html','work','samples','resume','privacy'];
 async function test(root) {
   const listeners=new Map(), entries=new Map();
+  const release=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const RELEASE = '([^']+)'/)[1];
   let online=true;
   async function fetch(req) {
     if(!online) throw Error('Offline');
@@ -38,7 +39,7 @@ async function test(root) {
     assert.equal(response.status,200);
     assert.equal(response.redirected,false);
     const html=await response.text();
-    assert.match(html,/<meta name="pwa-release" content="2026-12-14\.unified\.1">/);
+    assert.ok(html.includes(`<meta name="pwa-release" content="${release}">`),route);
     rows.push({route:'/'+route,status:response.status});
   }
   const fileRequest=new Request(base+'downloads/Mirza-Rameez-CV.pdf');

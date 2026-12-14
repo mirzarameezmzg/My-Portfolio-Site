@@ -59,6 +59,36 @@ export const messages = {
   scope: {en:'For a proposal, share your project type, goals, required features, preferred deadline and approximate budget. Use the contact form to choose how to follow up. Mirza can confirm scope, price and availability directly.',ur:'تجویز کے لیے پروجیکٹ کی قسم، مقصد، مطلوبہ فیچرز، وقت اور اندازاً بجٹ بتائیں۔ قیمت اور دستیابی براہ راست طے کریں۔',roman:'Proposal ke liye project type, maqsad, zaroori features, deadline aur andazay ka budget batayein. Price aur availability seedha Mirza se confirm karein.',href:'#contact-form',label:'Open project inquiry'},
   documentation: {en:'Business Productivity & Documentation covers structured business documents, inventory organization and reporting workflows.',ur:'اس پروجیکٹ میں کاروباری دستاویزات، انوینٹری اور رپورٹنگ کی تنظیم شامل ہے۔',roman:'Is project mein business documents, inventory organization aur reporting workflows shamil hain.',href:'#documentation',label:'Open documentation project'}
 };
+// Only owner-confirmed or published portfolio destinations; no account activity claims.
+const publicProfiles = Object.freeze({
+  instagram: ['Instagram','https://www.instagram.com/mirzarameez.mzg/'],
+  github: ['GitHub','https://github.com/mirzarameezmzg'],
+  linkedin: ['LinkedIn','https://www.linkedin.com/in/mirzarameezpk/'],
+  fiverr: ['Fiverr','https://www.fiverr.com/mirza_rameez/'],
+  facebook: ['Facebook','https://www.facebook.com/mirzarameez.mzg/'],
+  wordpress: ['WordPress Insights','https://mirzarameezpk.wordpress.com/']
+});
+const profilePatterns = {
+  instagram:/\binstagram\b|انسٹاگرام/iu, github:/\bgithub\b|گٹ ہب/iu,
+  linkedin:/\blinked\s?in\b|لنکڈ\s?ان/iu, fiverr:/\bfiverr\b|فائیور/iu,
+  facebook:/\bfacebook\b|فیس بک/iu, wordpress:/\bwordpress\b|ورڈپریس/iu
+};
+function publicProfileRoute(q) {
+  const matches = Object.keys(profilePatterns).filter(k=>profilePatterns[k].test(q));
+  const requestingLink = /\b(?:link|url|profile|handle|account|username|address|find|open|visit|share|send|show|where|follow)\b|لنک|پروفائل|اکاؤنٹ|کھول|شیئر|کہاں|بتا/iu.test(q);
+  if (/\b(?:social media|social links|social profiles)\b|سوشل میڈیا/iu.test(q) && requestingLink) return 'profile.all';
+  if (matches.length === 1 && (requestingLink || /^(?:instagram|github|linkedin|fiverr|facebook|wordpress|انسٹاگرام|گٹ ہب|فیس بک|فائیور)[?!.؟ ]*$/iu.test(q))) return 'profile.' + matches[0];
+  return undefined;
+}
+function publicProfileFact(id) {
+  if (id === 'profile.all') return {en:'Mirza’s published professional profile links are available in Contact.',ur:'مرزا رمیض کے پیشہ ورانہ پروفائلز کے لنکس رابطہ سیکشن میں موجود ہیں۔',roman:'Mirza ke professional profiles ke links Contact section mein hain.',href:'#contact',label:'View professional profiles'};
+  const item = publicProfiles[id?.slice(8)];
+  if (!item || !Object.hasOwn(publicProfiles,id.slice(8))) return undefined;
+  const [name,href] = item;
+  return {en:'Open Mirza’s published '+name+' profile or page using the link below.',ur:'مرزا رمیض کا '+name+' پروفائل یا صفحہ نیچے دیے گئے لنک سے کھولیں۔',roman:'Mirza ka '+name+' profile ya page neeche diye gaye link se kholein.',href,label:'Open '+name};
+}
+export function isLocalProfile(id) { return typeof id === 'string' && id.startsWith('profile.') && !!publicProfileFact(id); }
+
 const catalogue = Object.freeze({
   en: 'ChaskaBox includes product catalogue management in its e-commerce scope.',
   ur: 'چسکا باکس کے ای کامرس پروجیکٹ میں پروڈکٹ کیٹلاگ کی تنظیم شامل ہے۔',
@@ -90,6 +120,8 @@ export function route(question, prior) {
   if (/\brecruit(?:er|ing)?\b|\brole fit\b|\bjob fit\b|بھرتی|\bnaukri ke liye\b/.test(q)) return 'recruiter';
   if (/\b(?:project brief|proposal|project requirements|requirements for a quote)\b|پروجیکٹ کی ضروریات/.test(q)) return 'scope';
   if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
+  const profile = publicProfileRoute(q);
+  if (profile) return profile;
   const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
   if (catalogueQuestion.test(q) && (topic === 'chaskabox' ||
       (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '') && catalogueFollowUp.test(q)))) {
@@ -99,6 +131,7 @@ export function route(question, prior) {
 }
 export function getFact(id) {
   if (id === 'chaskabox.catalogue') return catalogue;
+  if (isLocalProfile(id)) return publicProfileFact(id);
   return Object.hasOwn(facts,id) ? facts[id] : Object.hasOwn(messages,id) ? messages[id] : messages.unknown;
 }
 

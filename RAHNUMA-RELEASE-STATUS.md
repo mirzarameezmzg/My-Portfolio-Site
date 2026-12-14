@@ -28,3 +28,7 @@ The new catalogue route uses the existing verified ChaskaBox fact in English, Ur
 [Chromium run 49274468507](https://github.com/mirzarameezmzg/My-Portfolio-Site/actions/runs/49274468507) passed at `8e75b850ce5981795c27a2b49e4ef8af1da8beab`. Compact and expanded mode retained 22 messages, including ten English, Urdu and Roman Urdu fixture-backed replies of 600–620 characters. The previously failing Urdu catalogue follow-up used the real deterministic route and was visible by 11 ms in that CI observation. That measurement includes local browser automation overhead and excludes the production network and model. Physical keyboard and native PWA remain open.
 
 The owner-only Sites deployment is still `unified.3`. The execution environment disconnected before packaging and publishing `unified.4`. The compact frontend is committed and browser-tested, with live publication and verification still open. Production was untouched.
+
+## Latest finalization
+
+The owner reported hosted unified.4 at f933513 with 400 × 560 desktop dimensions and 20 retained messages. Unified.5 at 25285e9 removed the visible ticker heading and passed CI run 49276354021. Unified.6 adds local profile lookups and broader professional route tests. These are review changes; publication must be separately verified. Online model results, native installation and physical voice are still open. Do not infer production performance from local or fixture results.

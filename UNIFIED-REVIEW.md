@@ -1,6 +1,6 @@
 # Unified portfolio review
 
-Release `2026-12-14.unified.1`. Serve `dist/` to review the private web candidate. The repository root retains the live GitHub Pages frontend at `db4028a`; publishing this review branch with the root as HTTP document root would serve that existing frontend. The private candidate uses relative navigation and a staging endpoint and retains noindex. Production promotion is a separate reviewed operation. Preserve the main custom domain, stable favicon, robots settings and existing Worker configuration when preparing it.
+Release `2026-12-14.unified.6` (review source; publication pending). Serve `dist/` to review the private web candidate. The repository root retains the live GitHub Pages frontend at `db4028a`; publishing this review branch with the root as HTTP document root would serve that existing frontend. The private candidate uses relative navigation and a staging endpoint and retains noindex. Production promotion is a separate reviewed operation. Preserve the main custom domain, stable favicon, robots settings and existing Worker configuration when preparing it.
 
 - Run `python3 -m http.server 4173 --directory dist` for a local static preview.
 - Run `node --test assistant/worker.test.mjs` and `node assistant/benchmark-retrieval.mjs` for Worker regression and deterministic retrieval.

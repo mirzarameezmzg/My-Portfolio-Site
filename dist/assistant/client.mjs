@@ -1,6 +1,6 @@
 import {safe} from './privacy.mjs';
 import {setupWhatsApp} from './whatsapp.mjs';
-import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
+import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge.mjs';
 
 (() => {
   const dialog = document.getElementById('portfolio-assistant');
@@ -328,7 +328,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const id = route(question, lastTopic);
     let generated;
     let replyMode = 'local';
-    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello' && id!=='chaskabox.catalogue'){
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello' && id!=='chaskabox.catalogue' && !isLocalProfile(id)){
       waiting=true;
       send.disabled=true;
       stop.hidden = false;
@@ -362,7 +362,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     if(generated)lastTopic=generated.sources[0];
     else if(answer!==messages.unknown && id!=='hello')lastTopic=id;
     if(replyMode!=='connection-fallback' && safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
-    prior=(generated?.sources??(lastTopic?[lastTopic]:[])).filter(id=>getFact(id).href);
+    prior=(generated?.sources??(lastTopic?[lastTopic]:[])).filter(id=>!isLocalProfile(id)&&getFact(id).href);
     const languages=mode==='both'?['en','ur']:[mode];
     const sections = generated?.answer_type === 'evidence-selected' && mode === 'both'
       ? generated.answer.split('\n\n').map(entry => entry.split('\n')) : [];

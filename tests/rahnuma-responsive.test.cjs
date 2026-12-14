@@ -106,5 +106,31 @@ const {chromium} = require('playwright');
     await moving.getByRole('button',{name:'Play project strip'}).click();
     assert.equal(await strip.locator('.strip').getAttribute('data-static'),null);
     await moving.close();
+    // Visit each actual professional page and validate local navigation and printable CV.
+    const professional = await browser.newPage({viewport:{width:1440,height:900}});
+    const base='http://127.0.0.1:4173/';
+    for(const path of ['', 'work.html','samples.html','resume.html','privacy.html']){
+      const response=await professional.goto(base+path);
+      assert.equal(response.status(),200,path);
+      assert.equal(await professional.locator('h1').count(),1,path);
+      assert.equal(await professional.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.unified.6');
+      assert.equal(await professional.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,path);
+      console.log(JSON.stringify({professionalRoute:path||'/',status:response.status()}));
+    }
+    await professional.goto(base+'resume.html');
+    const pdf=await professional.request.get(base+'downloads/Mirza-Rameez-CV.pdf');
+    assert.equal(pdf.status(),200);
+    assert.equal((await pdf.body()).subarray(0,5).toString(),'%PDF-');
+    const printed=await professional.pdf({format:'A4',printBackground:true});
+    assert.equal(printed.subarray(0,5).toString(),'%PDF-');
+    await professional.goto(base);
+    await professional.route('https://*.workers.dev/ask',()=>{throw Error('Profile lookup must stay local')});
+    await professional.getByRole('button',{name:'Open Rahnuma'}).click();
+    await professional.getByRole('textbox',{name:'Your question'}).fill('Instagram ka link do');
+    await professional.getByRole('textbox',{name:'Your question'}).press('Enter');
+    const socialLink=professional.getByRole('link',{name:'Open Instagram'});
+    await socialLink.waitFor();
+    assert.equal(await socialLink.getAttribute('href'),'https://www.instagram.com/mirzarameez.mzg/');
+    await professional.close();
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
