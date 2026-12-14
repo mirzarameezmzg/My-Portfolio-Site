@@ -6,7 +6,7 @@
 <title>Mirza Rameez | AI Web Developer &amp; Technical Writer</title>
 <meta name="description" content="Mirza Rameez (مرزا رمیض) is an AI web developer, technical writer and B2B sourcing professional based in Pakistan. Explore his projects, services and experience.">
 <meta name="theme-color" content="#101822">
-<meta name="pwa-release" content="2026-12-14.unified.1">
+<meta name="pwa-release" content="2026-12-14.unified.2">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="apple-touch-icon" href="./app-preview/assets/app-192.png">
@@ -498,11 +498,18 @@ stripButton.addEventListener('click', () => {
 });
 </script><style>
 /* Rahnuma 2.0 — portfolio concierge; scoped to the assistant. */
+#portfolio-assistant .guide-settings-panel{max-height:calc(var(--guide-viewport-height,100dvh) - 90px);overflow:auto}
+#portfolio-assistant .reply-tools{display:flex;gap:0;align-self:flex-start}
+#portfolio-assistant .reply-tools svg{width:16px;height:16px}
+#portfolio-assistant .guide-status-row:has(#guide-voice-status:empty):has(#guide-retry:not([hidden])){display:flex}
+#portfolio-assistant #guide-retry{min-height:32px}
+@media(max-height:480px){#portfolio-assistant .assistant-head{padding-block:4px}#portfolio-assistant #guide-scroll{padding-block:8px}}
+
 html:has(#portfolio-assistant[open]){overflow:hidden}
 #assistant-open{position:fixed;z-index:21;right:max(20px,env(safe-area-inset-right));bottom:24px;display:flex;align-items:center;gap:9px;min-height:52px;padding:8px 16px 8px 8px;border:1px solid #a4ead088;border-radius:100px;color:#fff6eb;background:#172330;box-shadow:0 8px 25px #0006;font-weight:650}
 #assistant-open img{width:34px;height:34px}
 #assistant-open[hidden]{display:none}
-#portfolio-assistant{--bg:#101822;--ink:#fff6eb;--mint:#a4ead0;--line:#344452;--guide-muted:#bdccd1;color:var(--ink);background:var(--bg);border:1px solid #455c63;border-radius:24px;box-sizing:border-box;width:min(530px,calc(100% - 32px));height:min(800px,calc(100dvh - 36px));max-width:none;max-height:none;padding:0;margin:auto 16px 16px auto;box-shadow:0 24px 100px #0009;isolation:isolate;font:14px/1.55 system-ui,sans-serif;text-align:left}
+#portfolio-assistant{--bg:#101822;--ink:#fff6eb;--mint:#a4ead0;--line:#344452;--guide-muted:#bdccd1;color:var(--ink);background:var(--bg);border:1px solid #455c63;border-radius:24px;box-sizing:border-box;width:min(660px,calc(100% - 32px));height:min(800px,calc(100dvh - 36px));max-width:none;max-height:none;padding:0;margin:auto 16px 16px auto;box-shadow:0 24px 100px #0009;isolation:isolate;font:14px/1.55 system-ui,sans-serif;text-align:left}
 #portfolio-assistant[open]{display:flex;flex-direction:column;overflow:hidden}
 #portfolio-assistant::backdrop{background:#080e17a6}
 #portfolio-assistant.guide-expanded{width:min(900px,calc(100% - 48px));height:min(860px,calc(100dvh - 48px));margin:auto}
@@ -600,10 +607,9 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
  #guide-welcome{gap:16px;padding-top:4px}
  .guide-orbit{width:62px;height:62px}
  .guide-orbit img{width:46px;height:46px}
- #portfolio-assistant.guide-keyboard #guide-privacy{display:none}
 }
 @media(max-width:360px){.guide-tagline{font-size:.66rem}.guide-brand{gap:6px}.guide-brand img{width:32px;height:32px}.guide-head-tools{gap:0}#portfolio-assistant .guide-icon-button{width:44px;min-width:44px}#guide-scroll{padding-inline:11px}#portfolio-assistant .guide-card{padding:10px}.guide-action-primary{margin-left:0!important}}
-@media(max-height:480px){#guide-welcome{gap:10px}.guide-orbit{display:none}.guide-welcome-copy h3{font-size:1.35rem}.guide-footer{padding-block:6px}#guide-privacy{display:none}}
+@media(max-height:480px){#guide-welcome{gap:10px}.guide-orbit{display:none}.guide-welcome-copy h3{font-size:1.35rem}.guide-footer{padding-block:6px}}
 @media(prefers-reduced-motion:no-preference){
  #assistant-open{transition:transform .18s ease}
  #assistant-open:hover{transform:translateY(-2px)}
@@ -627,6 +633,9 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
       <details id="guide-settings"><summary class="guide-icon-button" aria-label="Language and voice settings" title="Language and voice settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18"/></svg></summary><div class="guide-settings-panel"><h3>Language &amp; voice</h3>
         <label class="guide-language">Reply language <select id="guide-language"><option value="auto">Auto detect</option><option value="both">English + اردو</option><option value="en">English</option><option value="ur">اردو</option><option value="roman">Roman Urdu</option></select></label>
         <label id="guide-voice-choice" class="guide-language" hidden>Reply voice <select id="guide-voice"></select></label><small>Voice availability depends on your browser.</small>
+    <nav class="assistant-actions" aria-label="Professional profiles"><a class="guide-action" href="https://www.linkedin.com/in/mirzarameezpk/">LinkedIn</a><a class="guide-action" href="https://www.fiverr.com/mirza_rameez/">Fiverr</a><a class="guide-action" href="https://www.facebook.com/mirzarameez.mzg/">Facebook</a><a class="guide-action" href="https://www.instagram.com/mirzarameez.mzg/">Instagram</a><a class="guide-action" href="https://github.com/mirzarameezmzg">GitHub</a></nav>
+<div class="assistant-actions"><a class="guide-action" href="#contact" id="guide-contact">Contact Mirza</a><button class="guide-action guide-action-primary" id="guide-inquiry" type="button" aria-controls="guide-wa" aria-expanded="false">Project inquiry</button></div>
+    <p id="guide-privacy">Use portfolio information only. Avoid sharing personal details.</p>
       </div></details>
       <form method="dialog"><button class="guide-icon-button" type="submit" aria-label="Close assistant" title="Close assistant" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
     </div>
@@ -663,16 +672,14 @@ html:has(#portfolio-assistant[open]){overflow:hidden}
   </details>
   </div>
   <footer class="guide-footer">
-    <div class="guide-status-row"><div class="guide-voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p id="guide-voice-status" role="status"></p></div>
+    <div class="guide-status-row"><div class="guide-voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p id="guide-voice-status" role="status"></p><button id="guide-retry" class="guide-action" type="button" hidden>Retry</button></div>
     <form id="assistant-form">
       <label class="guide-sr-only" for="assistant-question">Your question</label>
       <textarea id="assistant-question" maxlength="220" required rows="1" placeholder="Ask about Mirza’s work…" enterkeyhint="send"></textarea>
       <button id="guide-mic" class="guide-icon-button" type="button" aria-label="Dictate question" title="Dictate question" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></svg></button>
+      <button id="guide-stop" class="guide-icon-button" type="button" aria-label="Stop response" title="Stop response" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/></svg></button>
       <button id="guide-send" class="guide-icon-button" type="submit" aria-label="Send question" title="Send question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
     </form>
-    <nav class="assistant-actions" aria-label="Professional profiles"><a class="guide-action" href="https://www.linkedin.com/in/mirzarameezpk/">LinkedIn</a><a class="guide-action" href="https://www.fiverr.com/mirza_rameez/">Fiverr</a><a class="guide-action" href="https://www.facebook.com/mirzarameez.mzg/">Facebook</a><a class="guide-action" href="https://www.instagram.com/mirzarameez.mzg/">Instagram</a><a class="guide-action" href="https://github.com/mirzarameezmzg">GitHub</a></nav>
-    <div class="assistant-actions"><button class="guide-action" id="guide-copy" type="button" hidden>Copy reply</button><button class="guide-action" id="guide-listen" type="button" hidden>Read reply aloud</button><a class="guide-action" href="#contact" id="guide-contact">Contact Mirza</a><button class="guide-action guide-action-primary" id="guide-inquiry" type="button" aria-controls="guide-wa" aria-expanded="false">Project inquiry</button></div>
-    <p id="guide-privacy">Use portfolio information only. Avoid sharing personal details.</p>
   </footer>
 </dialog>
 <script type="module" src="assistant/launcher.mjs"></script>

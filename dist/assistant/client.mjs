@@ -32,6 +32,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     else scroll.scrollTop = 0;
   });
   inquiry.addEventListener('click', () => {
+    settings.open = false;
     const opening = wa.hidden || !wa.open;
     wa.hidden = !opening;
     wa.open = opening;
@@ -64,12 +65,14 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
 
   let lastTopic;
   let lastReply = '';
-  let visibleReply = '';
   let replyVoice = 'en';
   let lastDetected = 'en';
   const language = document.getElementById('guide-language');
   const mic = document.getElementById('guide-mic');
-  const listen = document.getElementById('guide-listen');
+  let activeReader;
+  const stop = document.getElementById('guide-stop');
+  const retry = document.getElementById('guide-retry');
+  let request;
   const voiceStatus = document.getElementById('guide-voice-status');
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speaker = window.speechSynthesis;
@@ -92,7 +95,8 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       utterance = undefined;
       speaker.cancel();
     }
-    listen.textContent = 'Read reply aloud';
+    activeReader?.setAttribute('aria-label', 'Read reply aloud');
+    activeReader = undefined;
     dialog.removeAttribute('data-speaking');
   }
 
@@ -131,21 +135,23 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     });
   }
 
-  listen.addEventListener('click', () => {
+  function readReply(text, lang, button) {
     if (utterance) {
+      const sameReply = activeReader === button;
       stopReading();
-      return;
+      if (sameReply) return;
     }
     recognition?.abort();
-    const reply = new window.SpeechSynthesisUtterance(lastReply);
-    reply.lang = replyVoice;
+    const reply = new window.SpeechSynthesisUtterance(text);
+    reply.lang = lang === 'ur' ? 'ur-PK' : 'en';
     const selected = speaker.getVoices().find(voice => voice.voiceURI === voicePicker.value);
-    if (selected) reply.voice = selected;
+    if (selected?.lang.toLowerCase().startsWith(reply.lang.slice(0, 2))) reply.voice = selected;
     const reset = () => {
       if (utterance !== reply) return;
       utterance = undefined;
       dialog.removeAttribute('data-speaking');
-      listen.textContent = 'Read reply aloud';
+      activeReader?.setAttribute('aria-label', 'Read reply aloud');
+    activeReader = undefined;
     };
     reply.addEventListener('end', reset);
     reply.addEventListener('error', () => {
@@ -156,9 +162,10 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     voiceStatus.textContent = '';
     utterance = reply;
     dialog.dataset.speaking = 'true';
-    listen.textContent = 'Stop reading';
+    activeReader = button;
+    button.setAttribute('aria-label', 'Stop reading');
     speaker.speak(reply);
-  });
+  }
   dialog.addEventListener('close', () => {
     recognition?.abort();
     stopReading();
@@ -197,10 +204,11 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     }
     return turnstileLoad;
   }
-  async function challengeToken() {
+  async function challengeToken(signal) {
     if (!turnstileKey || !navigator.onLine || !dialog.open) throw new Error('Verification unavailable');
     const turnstile = await getTurnstile();
     if (!dialog.open) throw new Error('Dialog closed');
+    signal.throwIfAborted();
     const container = document.createElement('div');
     container.setAttribute('aria-label', 'Verify to use the online assistant');
     container.className = 'guide-challenge';
@@ -213,6 +221,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
         cancel = () => reject(new Error('Verification unavailable'));
         timeout = setTimeout(cancel, 25000);
         dialog.addEventListener('close', cancel, {once:true});
+        signal.addEventListener('abort', cancel, {once:true});
         widget = turnstile.render(container, {
           sitekey: turnstileKey,
           action: 'rahnuma_ask',
@@ -230,6 +239,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     } finally {
       clearTimeout(timeout);
       dialog.removeEventListener('close', cancel);
+      if (cancel) signal.removeEventListener('abort', cancel);
       if (widget !== undefined) turnstile.remove(widget);
       container.remove();
     }
@@ -238,16 +248,30 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   let prior = [];
   if (endpoint && turnstileKey) document.getElementById('guide-privacy').textContent = 'Questions and up to two recent turns may go to Cloudflare. Avoid sharing personal details.';
   const clear = document.getElementById('guide-clear');
-  const copy = document.getElementById('guide-copy');
-  copy.hidden = true;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(visibleReply);
-      voiceStatus.textContent = 'Reply copied.';
-    } catch {
-      voiceStatus.textContent = 'Could not copy. You can select and copy the reply above.';
-    }
-  });
+  function replyControls(text, lang) {
+    const tools = document.createElement('div');
+    tools.className = 'reply-tools';
+    const add = (label, drawing, action) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'guide-icon-button';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
+      button.addEventListener('click', () => action(button));
+      tools.append(button);
+    };
+    if (navigator.clipboard) add('Copy reply', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        voiceStatus.textContent = 'Reply copied.';
+      } catch {
+        voiceStatus.textContent = 'Could not copy. Select the reply text to copy it.';
+      }
+    });
+    if (speaker && window.SpeechSynthesisUtterance) add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button));
+    if (tools.childElementCount) log.append(tools);
+  }
   let generation = 0;
   let waiting = false;
   function addMessage(text, lang, visitor = false) {
@@ -262,8 +286,25 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     }
     message.textContent = text;
     log.append(message);
+    if (!visitor) replyControls(text, lang);
   }
-  async function respond(question) {
+  let retryQuestion;
+  function cancelResponse() {
+    generation++;
+    request?.abort();
+    request = undefined;
+    waiting = false;
+    stop.hidden = true;
+    send.disabled = false;
+  }
+  stop.addEventListener('click', () => {
+    cancelResponse();
+    voiceStatus.textContent = 'Response stopped.';
+    retry.hidden = false;
+    field.focus();
+  });
+  retry.addEventListener('click', () => { if (retryQuestion) respond(retryQuestion, true); });
+  async function respond(question, retrying = false) {
     if (waiting || !question || question.length > 220) return;
     const turn = ++generation;
     const hasUrdu = /[\u0600-\u06ff]/.test(question);
@@ -279,7 +320,10 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     wa.open = false;
     wa.hidden = true;
     inquiry.setAttribute('aria-expanded', 'false');
-    addMessage(question, '', true);
+    retryQuestion = question;
+    retry.hidden = true;
+    if (!retrying) addMessage(question, '', true);
+    else while (log.lastElementChild && !log.lastElementChild.classList.contains('visitor-message')) log.lastElementChild.remove();
     scrollBottom();
     const id = route(question, lastTopic);
     let generated;
@@ -287,13 +331,16 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello'){
       waiting=true;
       send.disabled=true;
+      stop.hidden = false;
+      const controller = new AbortController();
+      request = controller;
       replyMode='connection-fallback';
       voiceStatus.textContent='Looking up portfolio information…';
       try {
-        const token = await challengeToken();
+        const token = await challengeToken(controller.signal);
         if (turn !== generation || !dialog.open) throw new Error('Request cancelled');
         const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Rahnuma-Challenge':token},
-          body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8500)});
+          body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal, AbortSignal.timeout(8500)])});
         if(response.ok){
           const data=await response.json();
           if(data?.mode==='fallback')replyMode='server-fallback';
@@ -305,13 +352,16 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       if(turn!==generation)return;
       waiting=false;
       send.disabled=false;
+      stop.hidden = true;
+      request = undefined;
       if(generated)replyMode='generated';
-      voiceStatus.textContent='';
+      voiceStatus.textContent = replyMode === 'connection-fallback' ? 'Online answer unavailable. Showing local help.' : '';
+      retry.hidden = replyMode !== 'connection-fallback';
     }
     const answer=getFact(id);
     if(generated)lastTopic=generated.sources[0];
     else if(answer!==messages.unknown && id!=='hello')lastTopic=id;
-    if(safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
+    if(replyMode!=='connection-fallback' && safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
     prior=(generated?.sources??(lastTopic?[lastTopic]:[])).filter(id=>getFact(id).href);
     const languages=mode==='both'?['en','ur']:[mode];
     const sections = generated?.answer_type === 'evidence-selected' && mode === 'both'
@@ -350,20 +400,16 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
       }
       log.append(row);
     }
-    while (log.children.length > 60) log.firstElementChild.remove();
-    visibleReply = generated?.answer ?? languages.map(lang => answer[lang]).join('\n');
-    copy.hidden = !navigator.clipboard;
     lastReply = bilingual ? sections.map(([english]) => english).join(' ')
       : generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
-    listen.hidden = !(speaker && window.SpeechSynthesisUtterance);
     updateVoices();
     scrollBottom();
   }
   clear.addEventListener('click', () => {
-    generation++;
-    waiting = false;
-    send.disabled = false;
+    cancelResponse();
+    retry.hidden = true;
+    retryQuestion = undefined;
     stopReading();
     recognition?.abort();
     log.replaceChildren();
@@ -377,9 +423,6 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     history = [];
     prior = [];
     lastReply = '';
-    visibleReply = '';
-    copy.hidden = true;
-    listen.hidden = true;
     voiceChoice.hidden = true;
     voiceStatus.textContent = 'Conversation cleared.';
   });
@@ -392,7 +435,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
   }
   viewport?.addEventListener('resize', fitGuideToViewport);
   viewport?.addEventListener('scroll', fitGuideToViewport);
-  document.getElementById('assistant-open').addEventListener('click', () => {
+  document.getElementById('assistant-open').addEventListener('rahnuma:open', () => {
     dialog.showModal();
     updateContext();
     fitGuideToViewport();
