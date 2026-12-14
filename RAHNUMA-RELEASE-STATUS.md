@@ -1,0 +1,24 @@
+# Unified Rahnuma release status — December 14, 2026
+
+The corrected `2026-12-14.unified.2` UI baseline remains reproducible at `b78584aa0e752c23520b32b5a4f1814237567f2c`. The multilingual catalogue candidate `2026-12-14.unified.3` was deployed to the owner-only preview from Sites source `cac6d2d877e71abdbbb82cc7a2b1faee32ffee17`. The subsequent compact candidate `2026-12-14.unified.4` is at `ad666c9248dc6e5e203a38323a6d8750432600cd`. Its review artifact is `dist/`. Check the actual site release marker after any publication.
+
+## Compact acceptance
+
+[Chromium and axe run 49274092444](https://github.com/mirzarameezmzg/My-Portfolio-Site/actions/runs/49274092444) passed. The active conversation used the following shares of the dialog height after a long fixture-backed answer:
+
+| Browser viewport | Conversation share |
+| --- | --- |
+| 320 × 740 | 80.1% |
+| 375 × 812 | 81.9% |
+| 390 × 844 | 82.6% |
+| 768 × 850 | 78.0% |
+| 1024 × 768 | 78.0% |
+| 1440 × 900 | 78.0% |
+| 844 × 390 landscape | 65.4% |
+| 1024 × 360 short | 62.2% |
+
+No axe violations were detected within the dialog in these fixtures. The composer remained within the viewport, the answer did not cause horizontal scrolling, and keyboard Escape followed by reopening retained the message. The fixture intercepts Turnstile and the Worker only in the local test browser. It is not a hosted latency result, a screen-reader certification, a physical mobile keyboard test or a native installation test.
+
+The new catalogue route uses the existing verified ChaskaBox fact in English, Urdu and Roman Urdu when the topic is explicit or safely established by the prior turn. Local regression cases passed. The route avoids a network wait for that specific answer. Other questions still use the existing hosted endpoint and security settings. Hosted multilingual timing and extended conversations in both layouts still require evidence. The earlier hosted 20-message test applies to the `unified.2` baseline.
+
+[Controlled production promotion](PRODUCTION-PROMOTION.md) specifies the `dist/` overlay, noindex and service-worker release checks. Production approval is separate. Additional expenditure was $0.
