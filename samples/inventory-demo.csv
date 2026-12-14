@@ -1,0 +1,3 @@
+Item Name,Item Code,Lot #,On_Hnd_Qty,Quantity Issued,Remaining,Expiry Date
+Demo item A,DEMO-A,LOT-001,40,12,28,2028-06-30
+Demo item B,DEMO-B,LOT-002,25,5,20,2028-09-30
