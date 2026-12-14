@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - release/unified6-production-review
+      - review/portfolio-audit-fixes
       - main
 permissions:
   contents: read
@@ -15,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --test tests/portfolio-audit-fixes.test.mjs
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -38,7 +40,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.portfolio.1');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.portfolio.2');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -64,8 +66,46 @@ jobs:
               const link=page.getByRole('link',{name:'Open Instagram'});
               await link.waitFor();
               assert.equal(await link.getAttribute('href'),'https://www.instagram.com/mirzarameez.mzg/');
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-14.portfolio.1'"));
+              const question=page.getByRole('textbox',{name:'Your question'});
+              await question.fill('What did Mirza personally contribute to ChaskaBox?');
+              await question.press('Enter');
+              const evidence=page.getByRole('link',{name:'Read the ChaskaBox case study'});
+              await evidence.waitFor();
+              assert.equal(await evidence.getAttribute('href'),'./work.html#chaskabox');
+              assert.match(await page.locator('#assistant-log').innerText(),/reviewed the mobile layouts.*four layout directions/);
+              const launcher=page.getByRole('button',{name:'Open Rahnuma'});
+              for(const close of [()=>page.keyboard.press('Escape'),()=>page.getByRole('button',{name:'Close assistant'}).click()]){
+                await close();
+                await page.locator('#portfolio-assistant[open]').waitFor({state:'hidden'});
+                await page.waitForFunction(()=>document.activeElement?.id==='assistant-open');
+                await launcher.press('Enter');
+                await question.waitFor();
+              }
+              await page.keyboard.press('Escape');
+              const sample=page.getByRole('link',{name:'View inventory sample'});
+              assert.equal(await sample.getAttribute('href'),'samples.html#inventory');
+              assert.equal(await page.getByRole('link',{name:'Hire me on Fiverr'}).getAttribute('href'),'https://www.fiverr.com/mirza_rameez/');
+              assert.equal(await page.getByRole('link',{name:'Work With Me'}).getAttribute('href'),'#contact');
+              await sample.click();
+              await page.waitForURL(base+'samples.html#inventory');
+              assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-14.portfolio.2'"));
               await context.close();
+              const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+              try {
+                const phone=await mobile.newPage();
+                await phone.goto(base+'#documentation');
+                await phone.getByRole('link',{name:'View inventory sample'}).waitFor();
+                assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+                await phone.getByRole('button',{name:'Open Rahnuma'}).click();
+                await phone.locator('#portfolio-assistant[open]').waitFor({state:'visible'});
+                const panel=await phone.locator('#portfolio-assistant').boundingBox();
+                assert.ok(panel && panel.width>=380 && panel.width<=390);
+                await phone.getByRole('button',{name:'Close assistant'}).click();
+                await phone.waitForFunction(()=>document.activeElement?.id==='assistant-open');
+                await phone.getByRole('link',{name:'View inventory sample'}).click();
+                await phone.waitForURL(base+'samples.html#inventory');
+              } finally { await mobile.close(); }
               console.log('Local-only production candidate checks passed.');
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});

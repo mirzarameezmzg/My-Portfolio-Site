@@ -1,5 +1,5 @@
   const topics = [
-    [/\bchaskabox\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
+    [/\bchaska\s*box\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
     [/\bbandagi\b/, 'Bandagi Ka Safar showcases visual branding and digital storytelling for Islamic content.', '#bandagi', 'Open Bandagi Ka Safar'],
     [/\b(youtube|ffmpeg|caption|narration)\b/, 'YouTube Automation Agents is an experimental workflow for scripting, narration, captions and video rendering.', '#youtube-automation', 'Open the automation project'],
     [/\b(price|pricing|budget|quote|cost|rates?|timeline|contact|whatsapp|hire|email|rabta|kitne|kitna|kitny|charges|qeemat|kharcha|raqam)\b/, 'Share your goals, deadline and budget range so Mirza can discuss the scope and quote.', '#contact', 'Contact Mirza'],
@@ -96,6 +96,14 @@ const catalogue = Object.freeze({
   href: '#chaskabox',
   label: 'Open ChaskaBox'
 });
+const chaskaboxContribution = Object.freeze({
+  en: 'Mirza reviewed the mobile layouts, prioritized clearer category navigation and ordering copy, and selected four layout directions for further work. Individual implementation ownership and performance results are not verified.',
+  ur: 'مرزا رمیض نے موبائل لے آؤٹس کا جائزہ لیا، کیٹیگریز تک رسائی اور آرڈر دینے کی ہدایات کو زیادہ واضح بنانے پر زور دیا، اور مزید کام کے لیے چار لے آؤٹ منتخب کیے۔ انفرادی عمل درآمد اور کارکردگی کے نتائج کی تصدیق نہیں ہوئی۔',
+  roman: 'Mirza ne mobile layouts ka jaiza liya, categories ki navigation aur order dene ki hidayaat wazeh karne ko tarjeeh di, aur mazeed kaam ke liye chaar layout directions chunin. Kis ne kya implement kiya aur performance ke nataij kya rahe, is ki tasdeeq nahi hui.',
+  href: './work.html#chaskabox',
+  label: 'Read the ChaskaBox case study'
+});
+const contributionQuestion = /\b(?:contribut(?:e|ed|ion|ions|ing)|(?:mirza(?: rameez)?|rameez|his|personal|us ka|un ka|unka)(?:'s)? (?:ka )?(?:kya )?(?:role|responsibilit(?:y|ies))|what (?:did|does) (?:mirza(?: rameez)?|rameez|he) (?:personally )?(?:do|handle|review|design|build)|(?:mirza(?: rameez)?|rameez|us) ne kya (?:kaam )?(?:kiya|kia|kya))\b|کردار|ذمہ داریاں|مرزا.*کیا کام/iu;
 const catalogueQuestion = /\b(?:catalog(?:ue)?|product listings?)\b|ک[یے]ٹ\s*(?:ا)?لاگ|پروڈکٹس? کی فہرست|مصنوعات کی فہرست/iu;
 const catalogueFollowUp = /^(?:what about|and|tell me about|(?:its|the) catalog|اس کے|اس کا|اس کی|کیٹ|(?:us|is) k[aei]|catalog)/iu;
 const aliases = {
@@ -123,6 +131,8 @@ export function route(question, prior) {
   const profile = publicProfileRoute(q);
   if (profile) return profile;
   const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
+  if (contributionQuestion.test(q) && (topic === 'chaskabox' ||
+      (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '')))) return 'chaskabox.contribution';
   if (catalogueQuestion.test(q) && (topic === 'chaskabox' ||
       (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '') && catalogueFollowUp.test(q)))) {
     return 'chaskabox.catalogue';
@@ -130,6 +140,7 @@ export function route(question, prior) {
   return topic ?? 'unknown';
 }
 export function getFact(id) {
+  if (id === 'chaskabox.contribution') return chaskaboxContribution;
   if (id === 'chaskabox.catalogue') return catalogue;
   if (isLocalProfile(id)) return publicProfileFact(id);
   return Object.hasOwn(facts,id) ? facts[id] : Object.hasOwn(messages,id) ? messages[id] : messages.unknown;
