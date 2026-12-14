@@ -22,3 +22,9 @@ No axe violations were detected within the dialog in these fixtures. The compose
 The new catalogue route uses the existing verified ChaskaBox fact in English, Urdu and Roman Urdu when the topic is explicit or safely established by the prior turn. Local regression cases passed. The route avoids a network wait for that specific answer. Other questions still use the existing hosted endpoint and security settings. Hosted multilingual timing and extended conversations in both layouts still require evidence. The earlier hosted 20-message test applies to the `unified.2` baseline.
 
 [Controlled production promotion](PRODUCTION-PROMOTION.md) specifies the `dist/` overlay, noindex and service-worker release checks. Production approval is separate. Additional expenditure was $0.
+
+## Extended acceptance and deployment status
+
+[Chromium run 49274468507](https://github.com/mirzarameezmzg/My-Portfolio-Site/actions/runs/49274468507) passed at `8e75b850ce5981795c27a2b49e4ef8af1da8beab`. Compact and expanded mode retained 22 messages, including ten English, Urdu and Roman Urdu fixture-backed replies of 600–620 characters. The previously failing Urdu catalogue follow-up used the real deterministic route and was visible by 11 ms in that CI observation. That measurement includes local browser automation overhead and excludes the production network and model. Physical keyboard and native PWA remain open.
+
+The owner-only Sites deployment is still `unified.3`. The execution environment disconnected before packaging and publishing `unified.4`. The compact frontend is committed and browser-tested, with live publication and verification still open. Production was untouched.
