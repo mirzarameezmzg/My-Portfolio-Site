@@ -1,12 +1,14 @@
-const RELEASE = '2026-12-13.professional.2';
+const RELEASE = '2026-12-13.professional.3';
 const BASE = self.registration.scope;
 const PREFIX = 'mr-portfolio-root:' + BASE + ':';
 const CACHE = PREFIX + RELEASE;
 const INDEX = new URL('index.html', BASE).href;
 const pages = new Set(['work.html','samples.html','resume.html','privacy.html'].map(path => new URL(path, BASE).href));
+const cleanPages = new Map([...pages].map(url => [url.slice(0, -5), url]));
 const releaseMarker = '<meta name="pwa-release" content="' + RELEASE + '">';
 const assets = new Set([
   'manifest.webmanifest','pwa.css','pwa.mjs','professional.css','samples/inventory-demo.csv',
+  'favicon.png','downloads/Mirza-Rameez-CV.pdf','assets/bandagi-outro-still.webp',
   'app-preview/assets/app-192.png','app-preview/assets/app-512.png',
   'assistant/icon.svg','assistant/launcher.mjs','assistant/client.mjs',
   'assistant/knowledge.mjs','assistant/privacy.mjs','assistant/whatsapp.mjs',
@@ -19,12 +21,17 @@ async function currentShell(response) {
     (response.headers.get('Content-Type') || '').includes('text/html') &&
     (await response.clone().text()).includes(releaseMarker);
 }
+function cacheable(response) {
+  return response.redirected ? new Response(response.body, {
+    status: response.status, statusText: response.statusText, headers: response.headers
+  }) : response;
+}
 async function fetchNavigation(request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
   try {
-    const response = await fetch(request, {cache:'no-cache',signal:controller.signal});
-    return {response, matches:await currentShell(response)};
+    const response = await fetch(request, {cache:'no-cache',redirect:'follow',signal:controller.signal});
+    return {response:cacheable(response), matches:await currentShell(response)};
   } finally {
     clearTimeout(timer);
   }
@@ -38,7 +45,7 @@ self.addEventListener('install', event => {
     await Promise.all([...pages].map(async page => {
       const document = await fetch(page, {cache:'reload'});
       if (!(await currentShell(document))) throw new Error('Portfolio page release does not match');
-      await cache.put(page, document);
+      await cache.put(page, cacheable(document));
     }));
     await cache.put(BASE, response);
   })());
@@ -63,7 +70,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   const path = url.origin + url.pathname;
-  const cacheKey = [BASE, INDEX].includes(path) ? BASE : pages.has(path) ? path : null;
+  const cacheKey = [BASE, INDEX].includes(path) ? BASE : pages.has(path) ? path : cleanPages.get(path);
   if (request.mode === 'navigate' && cacheKey) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
