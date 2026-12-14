@@ -1,0 +1,31 @@
+name: Rahnuma private-candidate browser checks
+on:
+  push:
+    branches:
+      - review/unified-portfolio-2026-12-14
+    paths:
+      - dist/**
+      - tests/rahnuma-*
+      - .github/workflows/rahnuma-acceptance.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0 axe-core@4.11.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/rahnuma-context.test.mjs
+      - run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist &
+          trap 'kill $!' EXIT
+          for attempt in {1..20}; do
+            curl -fsS http://127.0.0.1:4173/ > /dev/null && break
+            sleep 1
+          done
+          node tests/rahnuma-responsive.test.cjs

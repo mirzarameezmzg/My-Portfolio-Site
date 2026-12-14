@@ -328,7 +328,7 @@ import {evidenceFor, getFact, messages, route} from './knowledge.mjs';
     const id = route(question, lastTopic);
     let generated;
     let replyMode = 'local';
-    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello'){
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello' && id!=='chaskabox.catalogue'){
       waiting=true;
       send.disabled=true;
       stop.hidden = false;

@@ -59,6 +59,15 @@ export const messages = {
   scope: {en:'For a proposal, share your project type, goals, required features, preferred deadline and approximate budget. Use the contact form to choose how to follow up. Mirza can confirm scope, price and availability directly.',ur:'تجویز کے لیے پروجیکٹ کی قسم، مقصد، مطلوبہ فیچرز، وقت اور اندازاً بجٹ بتائیں۔ قیمت اور دستیابی براہ راست طے کریں۔',roman:'Proposal ke liye project type, maqsad, zaroori features, deadline aur andazay ka budget batayein. Price aur availability seedha Mirza se confirm karein.',href:'#contact-form',label:'Open project inquiry'},
   documentation: {en:'Business Productivity & Documentation covers structured business documents, inventory organization and reporting workflows.',ur:'اس پروجیکٹ میں کاروباری دستاویزات، انوینٹری اور رپورٹنگ کی تنظیم شامل ہے۔',roman:'Is project mein business documents, inventory organization aur reporting workflows shamil hain.',href:'#documentation',label:'Open documentation project'}
 };
+const catalogue = Object.freeze({
+  en: 'ChaskaBox includes product catalogue management in its e-commerce scope.',
+  ur: 'چسکا باکس کے ای کامرس پروجیکٹ میں پروڈکٹ کیٹلاگ کی تنظیم شامل ہے۔',
+  roman: 'ChaskaBox ke e-commerce project mein product catalogue management shamil hai.',
+  href: '#chaskabox',
+  label: 'Open ChaskaBox'
+});
+const catalogueQuestion = /\b(?:catalog(?:ue)?|product listings?)\b|ک[یے]ٹ\s*(?:ا)?لاگ|پروڈکٹس? کی فہرست|مصنوعات کی فہرست/iu;
+const catalogueFollowUp = /^(?:what about|and|tell me about|(?:its|the) catalog|اس کے|اس کا|اس کی|کیٹ|(?:us|is) k[aei]|catalog)/iu;
 const aliases = {
   chaskabox:/چسکا باکس/, bandagi:/بندگی کا سفر/, youtube:/یوٹیوب/,
   contact:/قیمت|رابطہ|واٹس.?ایپ|بجٹ|\b(?:available|availability|salary|deadline|book a consultation|mil sakte|kab free)\b/,
@@ -81,9 +90,15 @@ export function route(question, prior) {
   if (/\brecruit(?:er|ing)?\b|\brole fit\b|\bjob fit\b|بھرتی|\bnaukri ke liye\b/.test(q)) return 'recruiter';
   if (/\b(?:project brief|proposal|project requirements|requirements for a quote)\b|پروجیکٹ کی ضروریات/.test(q)) return 'scope';
   if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
-  return priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q)) ?? 'unknown';
+  const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
+  if (catalogueQuestion.test(q) && (topic === 'chaskabox' ||
+      (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '') && catalogueFollowUp.test(q)))) {
+    return 'chaskabox.catalogue';
+  }
+  return topic ?? 'unknown';
 }
 export function getFact(id) {
+  if (id === 'chaskabox.catalogue') return catalogue;
   return Object.hasOwn(facts,id) ? facts[id] : Object.hasOwn(messages,id) ? messages[id] : messages.unknown;
 }
 
