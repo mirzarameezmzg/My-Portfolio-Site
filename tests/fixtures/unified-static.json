@@ -1,0 +1,49 @@
+{
+  "dist": {
+    "pages": {
+      "index.html": {
+        "h1": 1,
+        "noindex": true,
+        "favicon": true
+      },
+      "work.html": {
+        "h1": 1,
+        "noindex": true,
+        "favicon": true
+      },
+      "samples.html": {
+        "h1": 1,
+        "noindex": true,
+        "favicon": true
+      },
+      "resume.html": {
+        "h1": 1,
+        "noindex": true,
+        "favicon": true
+      },
+      "privacy.html": {
+        "h1": 1,
+        "noindex": true,
+        "favicon": true
+      }
+    },
+    "bad": [],
+    "external": [
+      "https://chaskabox.online/",
+      "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+      "https://github.com/chaskabox/chaskabox-site",
+      "https://github.com/mirzarameezmzg",
+      "https://github.com/mirzarameezmzg/My-Portfolio-Site/tree/3b1f49b7e91c9d1a05c5b8099e21dcf48d289607",
+      "https://mirzarameez.com/",
+      "https://mirzarameezpk.wordpress.com/",
+      "https://wa.me/923470000040",
+      "https://www.alifg.com/",
+      "https://www.facebook.com/mirzarameez.mzg/",
+      "https://www.fiverr.com/mirza_rameez/",
+      "https://www.instagram.com/mirzarameez.mzg/",
+      "https://www.linkedin.com/in/mirzarameezpk/"
+    ],
+    "links": 148,
+    "whatsapp_hidden_before_js": true
+  }
+}

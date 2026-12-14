@@ -1,0 +1,43 @@
+{
+  "rows": [
+    {
+      "route": "/",
+      "status": 200
+    },
+    {
+      "route": "/work.html",
+      "status": 200
+    },
+    {
+      "route": "/samples.html",
+      "status": 200
+    },
+    {
+      "route": "/resume.html",
+      "status": 200
+    },
+    {
+      "route": "/privacy.html",
+      "status": 200
+    },
+    {
+      "route": "/work",
+      "status": 200
+    },
+    {
+      "route": "/samples",
+      "status": 200
+    },
+    {
+      "route": "/resume",
+      "status": 200
+    },
+    {
+      "route": "/privacy",
+      "status": 200
+    }
+  ],
+  "pdfCached": true,
+  "postIntercepted": false,
+  "cachedEntries": 28
+}

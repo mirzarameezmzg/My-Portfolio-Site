@@ -1,0 +1,107 @@
+{
+  "stage": "local deterministic retrieval",
+  "correct": 14,
+  "total": 14,
+  "median_ms": 0.8028125000000017,
+  "p95_ms": 7.458078999999998,
+  "results": [
+    {
+      "language": "en",
+      "question": "What about its catalogue?",
+      "expected": "chaskabox.catalogue",
+      "predicted": "chaskabox.catalogue",
+      "duration": 7.458078999999998
+    },
+    {
+      "language": "ur",
+      "question": "اس کے کیٹلاگ کے بارے میں بتائیں",
+      "expected": "chaskabox.catalogue",
+      "predicted": "chaskabox.catalogue",
+      "duration": 2.4921679999999924
+    },
+    {
+      "language": "ur",
+      "question": "کیٹ لاگ کا بتائیں",
+      "expected": "chaskabox.catalogue",
+      "predicted": "chaskabox.catalogue",
+      "duration": 0.523375999999999
+    },
+    {
+      "language": "ur",
+      "question": "اس کے کیٹالاگ کا کیا کام ہے؟",
+      "expected": "chaskabox.catalogue",
+      "predicted": "chaskabox.catalogue",
+      "duration": 0.8316510000000079
+    },
+    {
+      "language": "roman",
+      "question": "Catalogue ka batao",
+      "expected": "chaskabox.catalogue",
+      "predicted": "chaskabox.catalogue",
+      "duration": 1.8280790000000025
+    },
+    {
+      "language": "en",
+      "question": "How is product search used?",
+      "expected": "chaskabox.search",
+      "predicted": "chaskabox.search",
+      "duration": 0.8592019999999962
+    },
+    {
+      "language": "ur",
+      "question": "اس کی تلاش کیسے کام کرتی ہے؟",
+      "expected": "chaskabox.search",
+      "predicted": "chaskabox.search",
+      "duration": 1.012558999999996
+    },
+    {
+      "language": "roman",
+      "question": "ChaskaBox mein talash kaise hoti hai?",
+      "expected": "chaskabox.search",
+      "predicted": "chaskabox.search",
+      "duration": 1.880556999999996
+    },
+    {
+      "language": "en",
+      "question": "What is its production status?",
+      "expected": "youtube.status",
+      "predicted": "youtube.status",
+      "duration": 0.5655550000000034
+    },
+    {
+      "language": "ur",
+      "question": "کیا یہ تیار ہے؟",
+      "expected": "youtube.status",
+      "predicted": "youtube.status",
+      "duration": 0.3112600000000043
+    },
+    {
+      "language": "roman",
+      "question": "Kya yeh tayyar hai?",
+      "expected": "youtube.status",
+      "predicted": "youtube.status",
+      "duration": 0.2803830000000005
+    },
+    {
+      "language": "en",
+      "question": "What was his role?",
+      "expected": "experience.sourcing",
+      "predicted": "experience.sourcing",
+      "duration": 0.3052589999999924
+    },
+    {
+      "language": "ur",
+      "question": "ان کا کردار کیا تھا؟",
+      "expected": "experience.sourcing",
+      "predicted": "experience.sourcing",
+      "duration": 0.5758039999999909
+    },
+    {
+      "language": "roman",
+      "question": "Unka kirdar kya tha?",
+      "expected": "experience.sourcing",
+      "predicted": "experience.sourcing",
+      "duration": 0.7739739999999955
+    }
+  ]
+}
