@@ -4,6 +4,7 @@ on:
     branches:
       - release/unified6-production-review
       - review/portfolio-audit-fixes
+      - review/portfolio-about-reference-layout
       - main
 permissions:
   contents: read
@@ -72,6 +73,28 @@ jobs:
           (async()=>{
             const browser=await chromium.launch();
             try{
+              for(const width of [320,390,768,1024,1440]){
+                const aboutPage=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+                await aboutPage.goto('http://127.0.0.1:4173/#about');
+                const section=aboutPage.locator('#about');
+                const copy=section.locator('.about-profile-copy');
+                const frame=section.locator('.about-profile-frame');
+                await section.locator('img').scrollIntoViewIfNeeded();
+                await section.locator('img').evaluate(img=>img.decode());
+                assert.equal(await section.getByRole('heading',{name:'About Mirza Rameez'}).count(),1);
+                assert.equal(await section.getByRole('link',{name:'More about me'}).getAttribute('href'),'resume.html');
+                assert.equal(await section.getByRole('link',{name:'Enquiry'}).getAttribute('href'),'#contact');
+                assert.equal(await section.getByRole('link',{name:'hands-on projects'}).getAttribute('href'),'work.html');
+                const a=await copy.boundingBox(), b=await frame.boundingBox();
+                assert.ok(a&&b);
+                if(width>760) assert.ok(b.x>=a.x+a.width-1,'Desktop portrait must be right of bio');
+                else assert.ok(b.y>=a.y+a.height-1,'Mobile portrait must follow bio');
+                assert.ok(b.x>=0&&b.x+b.width<=width+1,'Portrait must fit viewport');
+                assert.ok(await aboutPage.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'No horizontal overflow');
+                assert.ok(await section.evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('#services'))&Node.DOCUMENT_POSITION_FOLLOWING)),'About before Services');
+                await aboutPage.close();
+              }
+              console.log('About responsive profile acceptance passed at 320, 390, 768, 1024, 1440 px');
               const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
               const page=await context.newPage();
               const base='http://127.0.0.1:4173/';
