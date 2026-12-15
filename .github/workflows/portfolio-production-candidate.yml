@@ -79,7 +79,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.4');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.5');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -94,6 +94,7 @@ jobs:
               await page.goto(base);
               assert.equal(await page.locator('#portfolio-assistant[data-endpoint],#portfolio-assistant[data-turnstile-sitekey]').count(),0);
               assert.ok((await page.getByRole('region',{name:'Selected Work & Projects'}).boundingBox()).height<=36);
+              assert.equal((await page.getByRole('button',{name:'Open Rahnuma',exact:true}).innerText()).trim(),'Open Rahnuma');
               await page.getByRole('button',{name:'Open Rahnuma'}).click();
               await page.locator('#portfolio-assistant[open]').waitFor({state:'visible'});
               await page.getByRole('textbox',{name:'Your question'}).waitFor({state:'visible'});
@@ -144,7 +145,7 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.4'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.5'"));
               await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
