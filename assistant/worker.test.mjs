@@ -112,6 +112,51 @@ assert.equal(same.filter(x=>x.status===429).length,3);
 const global=await Promise.all(Array.from({length:23},(_,i)=>ask(fixture,'192.0.2.'+(i+2),publicEnv,undefined,'','challenge-'+i)));
 assert.equal(global.filter(x=>x.status===200).length,17);
 assert.equal(calls,20);
+
+/* Regression coverage for the observed staging invalid_json incident.
+ * All provider responses and quota storage remain mocked; no hosted calls. */
+const transportCases = [
+  ['plain JSON', {response:raw}, true],
+  ['exact JSON fence', {response:'```json\n'+raw+'\n```'}, true],
+  ['unlabelled exact fence', {response:'```\n'+raw+'\n```'}, true],
+  ['CRLF fence', {response:'```JSON\r\n'+raw+'\r\n```'}, true],
+  ['choices envelope', {choices:[{message:{content:'```json\n'+raw+'\n```'}}]}, true],
+  ['prose outside fence', {response:'Here is the answer:\n```json\n'+raw+'\n```'}, false],
+  ['trailing prose', {response:'```json\n'+raw+'\n```\nDone.'}, false],
+  ['malformed JSON', {response:'```json\n{"ids": [\n```'}, false],
+  ['unknown evidence ID', {response:'```json\n{"ids":["made-up"]}\n```'}, false],
+  ['duplicate IDs', {response:'```json\n{"ids":["chaskabox","chaskabox"]}\n```'}, false],
+  ['extra model prose field', {response:'```json\n{"ids":["chaskabox"],"answer":"unverified"}\n```'}, false],
+  ['explicit abstention', {response:'```json\n{"ids":[]}\n```'}, false],
+  ['oversized wrapper', {response:'```json\n'+raw+' '.repeat(2800)+'\n```'}, false],
+  ['non-text model output', {response:{ids:['chaskabox']}}, false],
+  ['missing model output', {}, false],
+];
+for (const [name, response, accepted] of transportCases) {
+  memory.clear();
+  let inferenceCalls = 0;
+  const settings = {...env, AI:{async run(){inferenceCalls++; return response;}}};
+  const reply = await ask(fixture, undefined, settings);
+  assert.equal(reply.status, 200, name);
+  const body = await reply.json();
+  assert.equal(inferenceCalls, 1, name);
+  assert.equal(body.mode, accepted ? 'generated' : 'fallback', name);
+  if (accepted) {
+    assert.equal(body.answer, fact.en, name);
+    assert.deepEqual(body.sources, ['chaskabox'], name);
+  } else {
+    assert.equal(Object.hasOwn(body,'answer'), false, name);
+  }
+}
+// Quota denial must remain independent of provider response formatting.
+memory.clear();
+let deniedProviderCalls = 0;
+const denied = {...env,GATE:{idFromName:x=>x,get:()=>({fetch:async()=>new Response(null,{status:429})})},
+  AI:{async run(){deniedProviderCalls++;return {response:raw};}}};
+assert.equal((await ask(fixture,undefined,denied)).status,429);
+assert.equal(deniedProviderCalls,0);
+console.log('16 transport/validation and quota regression cases passed (mocked).');
+
 const draft=makeDraft({service:' Web development ',details:'Build a small store & catalogue',timeline:'May',budget:''});
 assert.equal(new URL(contact+'?text='+encodeURIComponent(draft)).searchParams.get('text'),draft);
 assert.match(draft,/Service: Web development/);
