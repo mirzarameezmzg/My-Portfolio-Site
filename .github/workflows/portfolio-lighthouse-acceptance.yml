@@ -1,0 +1,82 @@
+name: Portfolio Lighthouse and accessibility acceptance
+on:
+  push:
+    branches:
+      - review/portfolio-lighthouse-acceptance
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0 lighthouse@12.6.0 axe-core@4.10.3
+      - run: npx playwright install --with-deps chromium
+      - name: Measure local review build
+        run: |
+          mkdir -p qa-results
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/portfolio-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for attempt in {1..20}; do
+            curl -fsS http://127.0.0.1:4173/ > /dev/null && break
+            sleep 1
+          done
+          export CHROME_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          for mode in mobile desktop; do
+            args=()
+            if [ "$mode" = desktop ]; then args+=(--preset=desktop); fi
+            npx --no-install lighthouse http://127.0.0.1:4173/ "${args[@]}" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path="./qa-results/lighthouse-$mode.json" --quiet
+          done
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {chromium}=require('playwright');
+          const summary={};
+          for(const mode of ['mobile','desktop']){
+            const report=JSON.parse(fs.readFileSync('qa-results/lighthouse-'+mode+'.json','utf8'));
+            if(report.runtimeError) throw new Error(JSON.stringify(report.runtimeError));
+            summary[mode]={scores:Object.fromEntries(Object.entries(report.categories).map(([id,cat])=>[id,Math.round(cat.score*100)])),metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift','speed-index'].map(id=>[id,report.audits[id]?.numericValue]))};
+          }
+          fs.writeFileSync('qa-results/lighthouse-summary.json',JSON.stringify(summary,null,2));
+          console.log('LIGHTHOUSE '+JSON.stringify(summary));
+          (async()=>{
+            const browser=await chromium.launch();
+            const reports=[];
+            try{
+              for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+                const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+                try{
+                  const page=await context.newPage();
+                  for(const path of ['', 'work.html','samples.html','resume.html','privacy.html']){
+                    await page.goto('http://127.0.0.1:4173/'+path);
+                    await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+                    const scan=async state=>{
+                      const result=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));
+                      reports.push({viewport,path,state,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))})),incomplete:result.incomplete.map(v=>v.id)});
+                    };
+                    await scan('page');
+                    if(!path){
+                      await page.getByRole('button',{name:'Open Rahnuma'}).click();
+                      await page.locator('#portfolio-assistant[open]').waitFor({state:'visible'});
+                      await scan('chat open');
+                    }
+                  }
+                }finally{await context.close();}
+              }
+            }finally{await browser.close();}
+            fs.writeFileSync('qa-results/axe-results.json',JSON.stringify(reports,null,2));
+            console.log('AXE '+JSON.stringify(reports.map(r=>({...r,violations:r.violations.map(v=>v.id)}))));
+            if(reports.some(r=>r.violations.length))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-local-qa-results
+          path: qa-results/
+          retention-days: 7
