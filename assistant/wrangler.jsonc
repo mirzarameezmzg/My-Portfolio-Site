@@ -31,7 +31,9 @@
     }
   ],
   "observability": {
-    "enabled": false
+    "enabled": true,
+    "logs": {"enabled": true, "invocation_logs": false},
+    "traces": {"enabled": false}
   }
 }
 
