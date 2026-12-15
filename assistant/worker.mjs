@@ -133,7 +133,13 @@ export default {
         inferenceMs = Date.now() - inferenceStarted;
       }
       if (provider === 'error') return finish({error:'unavailable'},503,'provider_error');
-      const raw = result?.response ?? result?.choices?.[0]?.message?.content;
+      const content = result?.response ?? result?.choices?.[0]?.message?.content;
+      // Treat an exact Markdown JSON fence as transport formatting only.
+      // The evidence validator still checks every selected ID and renders approved facts.
+      const fence = typeof content === 'string' && content.length <= 2800
+        ? /^```(?:json)?[ \t]*\r?\n([\s\S]+?)\r?\n```$/i.exec(content.trim())
+        : null;
+      const raw = fence ? fence[1] : content;
       let parsed;
       try { parsed = JSON.parse(raw); } catch { validation = 'invalid_json'; }
       const answer = validate(raw,evidence,input.language);
