@@ -1,4 +1,4 @@
-const RELEASE = '2026-12-15.portfolio.5';
+const RELEASE = '2026-12-15.portfolio.6';
 const BASE = self.registration.scope;
 const PREFIX = 'mr-portfolio-root:' + BASE + ':';
 const CACHE = PREFIX + RELEASE;
