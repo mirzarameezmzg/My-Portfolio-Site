@@ -79,7 +79,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.3');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.4');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -144,7 +144,7 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.3'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.4'"));
               await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -161,6 +161,13 @@ jobs:
                 await phone.waitForFunction(()=>document.activeElement?.id==='assistant-open');
                 await phone.getByRole('link',{name:'View inventory sample'}).click();
                 await phone.waitForURL(base+'samples.html#inventory');
+                const inventory=phone.getByRole('region',{name:'Inventory field layout'});
+                await inventory.focus();
+                assert.equal(await inventory.evaluate(el=>document.activeElement===el),true);
+                assert.equal(await inventory.evaluate(el=>el.scrollWidth>el.clientWidth),true);
+                await inventory.press('ArrowRight');
+                await phone.waitForFunction(()=>document.querySelector('.table-wrap').scrollLeft>0);
+
                 await verifyInquiry(phone,base);
               } finally { await mobile.close(); }
               console.log('Local-only production candidate checks passed.');
