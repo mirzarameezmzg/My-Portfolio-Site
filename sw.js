@@ -1,4 +1,4 @@
-const RELEASE = '2026-12-14.portfolio.1';
+const RELEASE = '2026-12-15.portfolio.hero.1';
 const BASE = self.registration.scope;
 const PREFIX = 'mr-portfolio-root:' + BASE + ':';
 const CACHE = PREFIX + RELEASE;
@@ -12,7 +12,7 @@ const assets = new Set([
   'app-preview/assets/app-192.png','app-preview/assets/app-512.png',
   'assistant/icon.svg','assistant/launcher.mjs','assistant/client.mjs',
   'assistant/knowledge.mjs','assistant/privacy.mjs','assistant/whatsapp.mjs',
-  'assets/hero-name-bold.woff','assets/urdu-name.woff','assets/hero-studio-poster.webp',
+  'assets/hero-name-bold.woff','assets/urdu-name.woff','assets/hero-studio-poster.webp','assets/hero-desktop-unified-20261215.webp',
   'assets/mirza-rameez-logo-transparent.webp','assets/chaskabox-live.webp','assets/bandagi.webp'
 ].map(path => new URL(path, BASE).href));
 

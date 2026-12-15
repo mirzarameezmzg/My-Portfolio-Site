@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - release/unified6-production-review
+      - release/desktop-hero-20261215
       - main
 permissions:
   contents: read
@@ -16,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - run: node tools/hero-cache-acceptance.cjs .
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 4173 --bind 127.0.0.1 &
@@ -38,7 +40,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.portfolio.1');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.hero.1');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -64,7 +66,7 @@ jobs:
               const link=page.getByRole('link',{name:'Open Instagram'});
               await link.waitFor();
               assert.equal(await link.getAttribute('href'),'https://www.instagram.com/mirzarameez.mzg/');
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-14.portfolio.1'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.hero.1'"));
               await context.close();
               console.log('Local-only production candidate checks passed.');
             }finally{await browser.close();}

@@ -6,7 +6,7 @@
 <title>Mirza Rameez | AI Web Developer &amp; Technical Writer</title>
 <meta name="description" content="Mirza Rameez (مرزا رمیض) is an AI web developer, technical writer and B2B sourcing professional based in Pakistan. Explore his projects, services and experience.">
 <meta name="theme-color" content="#101822">
-<meta name="pwa-release" content="2026-12-14.portfolio.1">
+<meta name="pwa-release" content="2026-12-15.portfolio.hero.1">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="apple-touch-icon" href="./app-preview/assets/app-192.png">
@@ -254,6 +254,21 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
  .portrait{order:0;position:relative;inset:auto;width:100%;height:clamp(390px,112vw,620px)}
  .portrait img,.portrait video{inset:0 auto auto 50%;width:69%;height:auto;aspect-ratio:9/16;transform:translateX(-50%);object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 78%,transparent)}
 }
+/* Approved desktop portrait treatment; preserve the existing mobile hero. */
+@media(min-width:701px){
+ .hero-grid{min-height:clamp(590px,52vw,755px)}
+ .portrait{inset:0 auto 0 50%;transform:translateX(-50%);width:100vw}
+ .portrait img,.portrait video{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;mask-image:none}
+ #hero-motion{right:max(16px,calc((100vw - 1190px)/2));bottom:16px}
+}
+@media(min-width:981px){
+ .portrait::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 91%,rgba(20,32,43,.12) 94%,rgba(20,32,43,.64) 97%,#14202b 100%)}
+ .hero + .showcase::before{content:none}
+}
+@media(min-width:701px) and (max-width:980px){
+ .portrait img,.portrait video{object-position:44% 12%}
+ .portrait::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#101822 0%,#101822d9 26%,#10182244 53%,transparent 76%)}
+}
 @media(prefers-reduced-motion:reduce){.portrait video{visibility:hidden!important}.portrait:has(video.ready) img{visibility:visible}}
 
 /* A short, non-blocking brand reveal on the each homepage load. */
@@ -327,7 +342,7 @@ figcaption{margin-top:8px;color:var(--sub);font-size:.82rem}
 <p class="hero-title">AI Web Developer &amp; Technical Writer<br><span>B2B Sourcing Professional</span></p>
 <p class="hero-description">I combine AI-assisted development, technical writing and business intelligence to create modern websites, practical digital solutions and intelligent workflows.</p>
 <div class="actions"><a class="button primary" href="#projects">Explore My Work <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a><a class="button" href="#contact">Work With Me <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div><div class="socials"><a class="social" href="https://www.linkedin.com/in/mirzarameezpk/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z M7 10v7 M7 7v.1 M11 17v-7m0 3c0-4 6-4 6 0v4"/></svg>LinkedIn</a><a class="social" href="https://www.fiverr.com/mirza_rameez/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 18v-8c0-3 2-5 5-5m-8 6h11v7m-3 0h6M16 7v.1"/></svg>Fiverr</a><a class="social" href="https://www.facebook.com/mirzarameez.mzg/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 21V8c0-2 1-3 4-3h2M10 12h10"/></svg>Facebook</a><a class="social" href="https://www.instagram.com/mirzarameez.mzg/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".7" fill="currentColor" stroke="none"/></svg>Instagram</a><a class="social" href="https://github.com/mirzarameezmzg">GitHub</a></div></div>
-<figure class="portrait"><img src="assets/hero-studio-poster.webp" width="576" height="1024" alt="Mirza Rameez wearing a navy suit" fetchpriority="high"><video muted playsinline loop preload="none" data-desktop="assets/hero-desktop-studio.mp4" data-mobile="assets/hero-mobile-studio.mp4" aria-hidden="true"></video><button id="hero-motion" class="motion motion-icon" type="button" aria-label="Play video" title="Play video" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path class="motion-play" d="M9 5v14l11-7z"/><path class="motion-pause" d="M7 6h3v12H7zM14 6h3v12h-3z"/></svg></button></figure>
+<figure class="portrait"><picture><source media="(max-width:700px)" srcset="assets/hero-studio-poster.webp" width="576" height="1024"><img src="assets/hero-desktop-unified-20261215.webp" width="1280" height="720" alt="Mirza Rameez wearing a navy suit" fetchpriority="high"></picture><video muted playsinline loop preload="none" data-desktop="assets/hero-desktop-unified-20261215.mp4" data-mobile="assets/hero-mobile-studio.mp4" aria-hidden="true"></video><button id="hero-motion" class="motion motion-icon" type="button" aria-label="Play video" title="Play video" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path class="motion-play" d="M9 5v14l11-7z"/><path class="motion-pause" d="M7 6h3v12H7zM14 6h3v12h-3z"/></svg></button></figure>
 </div></section>
 <section class="showcase" aria-label="Selected Work &amp; Projects"><div class="shell ticker-row"><div class="strip"><div class="strip-track"><div class="strip-set"><a href="#chaskabox">ChaskaBox</a><a href="#youtube-automation">YouTube Automation Agents</a><a href="#bandagi">Bandagi Ka Safar</a><a href="#documentation">Business Productivity &amp; Documentation</a></div><div class="strip-set" aria-hidden="true" inert><a href="#chaskabox">ChaskaBox</a><a href="#youtube-automation">YouTube Automation Agents</a><a href="#bandagi">Bandagi Ka Safar</a><a href="#documentation">Business Productivity &amp; Documentation</a></div><div class="strip-set" aria-hidden="true" inert><a href="#chaskabox">ChaskaBox</a><a href="#youtube-automation">YouTube Automation Agents</a><a href="#bandagi">Bandagi Ka Safar</a><a href="#documentation">Business Productivity &amp; Documentation</a></div><div class="strip-set" aria-hidden="true" inert><a href="#chaskabox">ChaskaBox</a><a href="#youtube-automation">YouTube Automation Agents</a><a href="#bandagi">Bandagi Ka Safar</a><a href="#documentation">Business Productivity &amp; Documentation</a></div></div></div><button id="strip-motion" class="motion motion-icon" type="button" aria-label="Pause project strip" title="Pause project strip" data-playing hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path class="motion-play" d="M9 5v14l11-7z"/><path class="motion-pause" d="M7 6h3v12H7zM14 6h3v12h-3z"/></svg></button></div></section>
 <section id="services" class="shell section" aria-labelledby="services-title"><h2 id="services-title">Services</h2><article class="service"><h3>AI-Assisted Web Development</h3><div><p>Modern, responsive websites built with web technologies and AI-assisted development workflows.</p><ul class="topics"><li>Portfolio websites</li><li>Business websites</li><li>E-commerce</li><li>Landing pages</li><li>Redesign</li><li>Responsive frontend</li><li>Customization</li><li>Technical SEO improvements</li></ul><a class="button" href="#contact-form" data-inquiry="Website development">Discuss Your Website <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div></article><article class="service"><h3>Technical Writing &amp; Documentation</h3><div><p>Clear, structured documentation for businesses, products and professional requirements.</p><ul class="topics"><li>SOPs</li><li>Technical manuals</li><li>User guides</li><li>Business documentation</li><li>Policies and procedures</li><li>Work instructions</li><li>Training documents</li></ul><a class="button" href="#contact-form" data-inquiry="Technical writing">Request Documentation Services <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div></article><article class="service"><h3>AI Automation &amp; Digital Solutions</h3><div><p>Scope a project or prototype around a specific workflow and evaluate what can be implemented.</p><ul class="topics"><li>AI-assisted workflows</li><li>Productivity tools</li><li>Agent projects</li><li>Content workflows</li><li>Digital product prototypes</li><li>Research automation</li><li>AI-assisted production</li></ul><a class="button" href="#contact-form" data-inquiry="AI automation">Discuss an Automation Project <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div></article><article class="service"><h3>B2B Sourcing &amp; Market Research</h3><div><p>Research and professional introductions for international buyer-supplier opportunities.</p><ul class="topics"><li>Buyer and supplier identification</li><li>International market research</li><li>Scrap and recycling research</li><li>B2B leads</li><li>Procurement opportunities</li><li>Business networking</li></ul><a class="button" href="#contact-form" data-inquiry="B2B sourcing">Discuss a Business Opportunity <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div></article><article class="service"><h3>Professional Branding</h3><div><p>Present your qualifications and experience through structured documents and modern digital portfolios.</p><ul class="topics"><li>Resumes and CVs</li><li>Portfolio websites</li><li>Cover letters</li><li>LinkedIn profile content</li><li>Professional documentation</li></ul><a class="button" href="#contact-form" data-inquiry="Professional branding">Explore Freelance Services <svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div></article></section>
@@ -417,18 +432,32 @@ function setMotionIcon(button, playing, subject) {
 }
 
 function syncVideo() {
-  if (!openingIntro.hidden || reduced.matches || stopped || document.hidden || !visible) {
+  if (reduced.matches || document.hidden || !visible) {
     video.pause();
     return;
   }
-  if (!video.getAttribute('src')) {
-    video.src = mobile.matches ? video.dataset.mobile : video.dataset.desktop;
+  const source = mobile.matches ? video.dataset.mobile : video.dataset.desktop;
+  if (video.getAttribute('src') !== source) {
+    video.classList.remove('ready');
+    video.preload = 'auto';
+    video.src = source;
   }
-  video.play().catch(() => {
+  if (!openingIntro.hidden || stopped) {
+    video.pause();
+    return;
+  }
+  video.play().catch(error => {
+    if (error.name === 'AbortError' || video.getAttribute('src') !== source) return;
     videoButton.hidden = Boolean(video.error) || reduced.matches;
     setMotionIcon(videoButton, false, 'video');
   });
 }
+// Keep a manual play path even if the browser interrupts muted autoplay.
+video.addEventListener('canplay', () => {
+  if (reduced.matches || !video.paused) return;
+  videoButton.hidden = false;
+  setMotionIcon(videoButton, false, 'video');
+});
 video.addEventListener('playing', () => {
   video.classList.add('ready');
   videoButton.hidden = false;
@@ -447,6 +476,7 @@ reduced.addEventListener('change', () => {
   if (reduced.matches) video.classList.remove('ready');
   syncVideo();
 });
+mobile.addEventListener('change', syncVideo);
 openingIntro.addEventListener('introend', syncVideo, {once:true});
 document.addEventListener('visibilitychange', syncVideo);
 if ('IntersectionObserver' in window) {
