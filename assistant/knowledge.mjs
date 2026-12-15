@@ -10,7 +10,7 @@
     [/\b(projects?|portfolio|case study|work samples?|examples?)\b/, 'Explore ChaskaBox, YouTube Automation Agents, Bandagi Ka Safar, and Business Productivity & Documentation.', '#projects', 'View projects'],
     [/(?:\b(?:education|degree|studied|qualification|economics|statistics|taleem|parhai)\b|تعلیم)/, 'Mirza Rameez holds a BSc in Economics and Statistics. His academic background supports research, data interpretation and business decision-making.', '#about', 'Read about Mirza'],
     [/(?:\b(?:experience|alif group|employment|background|career|tajurba)\b|تجربہ)/, 'Mirza works on freelance AI-assisted web development and technical writing. He also supports commission-based international B2B sourcing and market research through ALIF GROUP.', '#experience', 'See experience'],
-    [/(?:\b(?:who is (?:mirza|rameez)|who are you|about (?:mirza|rameez|you)|rameez (?:kaun|kon|kya)|(?:kaun|kon) hai rameez|bio|biography|based|country|pakistan)\b|مرزا رمیض)/, 'Mirza Rameez is an AI-assisted web developer, technical writer and B2B sourcing professional based in Pakistan. He combines technology, research and business thinking to build websites, documentation and practical digital workflows.', '#about', 'Read about Mirza'],
+    [/(?:\b(?:who is (?:mirza|rameez)|about (?:mirza|rameez)|rameez (?:kaun|kon|kya)|(?:kaun|kon) hai rameez|bio|biography|based|country|pakistan)\b|مرزا رمیض)/, 'Mirza Rameez is an AI-assisted web developer, technical writer and B2B sourcing professional based in Pakistan. He combines technology, research and business thinking to build websites, documentation and practical digital workflows.', '#about', 'Read about Mirza'],
     [/\b(services?|branding)\b/, 'Mirza offers AI-assisted web development, technical writing, automation, B2B sourcing and professional branding.', '#services', 'View services'],
     [/(?:mirzarameez\.com|\b(?:domain(?: name)?|(?:website|web site|site|portfolio)(?:'s)? (?:link|url|address)|official (?:website|site|portfolio)|(?:link|url|address) (?:to|of|for) (?:your |his |mirza(?: rameez)?(?:'s)? )?(?:website|site|portfolio)|(?:what(?: is|'s)|where is) (?:your|his|mirza(?: rameez)?(?:'s)?) (?:website|site|portfolio)|(?:share|send|give|show)(?: me)? (?:your|his|the) (?:website|site|portfolio)|(?:where can i (?:find|visit|see|access)|how (?:can|do) i (?:find|visit|open|access)) (?:your|his|the) (?:website|site|portfolio)|(?:website|portfolio) ka (?:link|url|address))\b|ویب سائٹ کا لنک|ڈومین)/i, 'Mirza Rameez’s official portfolio is https://mirzarameez.com/. Explore his services, projects and experience there. The WordPress Insights blog remains separate.', 'https://mirzarameez.com/', 'Open official portfolio']
   ];
@@ -52,6 +52,23 @@ export const facts = Object.freeze(Object.fromEntries(topics.map((row, i) => [id
   en: row[1], ur: urdu[i], roman: romans[i], href: row[2], label: row[3]
 })])));
 export const messages = {
+  'assistant.identity': {
+    en:'I’m Rahnuma, Mirza Rameez’s portfolio assistant. I can help you find his services, projects, CV and contact options.',
+    ur:'میں رہنما ہوں، مرزا رمیض کے پورٹ فولیو کا معاون۔ میں ان کی خدمات، پروجیکٹس، سی وی اور رابطے کے طریقے تلاش کرنے میں مدد کرتا ہوں۔',
+    roman:'Main Rahnuma hoon, Mirza Rameez ka portfolio assistant. Un ki services, projects, CV aur contact options dhoondhne mein madad karta hoon.'
+  },
+  'bio.cv': {
+    en:'Open Mirza Rameez’s professional CV below, then choose “Download CV (PDF)” for a copy.',
+    ur:'نیچے مرزا رمیض کی پیشہ ورانہ سی وی کھولیں، پھر پی ڈی ایف کے لیے “Download CV (PDF)” منتخب کریں۔',
+    roman:'Neeche Mirza Rameez ki professional CV kholein, phir PDF ke liye “Download CV (PDF)” chun lein.',
+    href:'./resume.html',label:'Open Mirza’s CV'
+  },
+  'web.writing': {
+    en:'Yes. Mirza can build a responsive website and write its user manual. Share the features and who will use or manage the site so both deliverables can be scoped together.',
+    ur:'جی ہاں۔ مرزا رمیض ریسپانسیو ویب سائٹ بنا سکتے ہیں اور اس کا یوزر مینول بھی لکھ سکتے ہیں۔ مطلوبہ فیچرز اور استعمال کرنے والوں کی تفصیل بتائیں تاکہ دونوں کاموں کی منصوبہ بندی ساتھ ہو سکے۔',
+    roman:'Ji haan. Mirza responsive website bana sakte hain aur us ka user manual bhi likh sakte hain. Features aur users ki details dein taa ke dono kaamon ka scope saath tay ho.',
+    href:'#services',label:'See web and writing services'
+  },
   unknown: {en:'I don’t have a verified answer. Share your project or role requirements with Mirza.',ur:'میرے پاس اس سوال کا تصدیق شدہ جواب نہیں۔ اپنی ضرورت مرزا رمیض کو بتائیں۔',roman:'Is sawal ka tasdeeq shuda jawab mere paas nahi. Apni zaroorat Mirza ko batayein.',href:'#contact',label:'Contact Mirza'},
   hello: {en:'Ask me about Mirza’s services, projects or experience.',ur:'مرزا رمیض کی خدمات، پروجیکٹس یا تجربے کے بارے میں پوچھیں۔',roman:'Mirza ki services, projects ya tajurbe ke bare mein poochein.'},
   language: {en:'Rahnuma supports English, Urdu and Roman Urdu. Auto follows your prompt, or choose your preferred language above.',ur:'رہنما انگریزی، اردو اور رومن اردو میں جواب دیتا ہے۔ آپ اپنی پسند کی زبان منتخب کر سکتے ہیں۔',roman:'Rahnuma English, Urdu aur Roman Urdu mein jawab deta hai. Aap upar apni pasand ki language chun sakte hain.'},
@@ -90,11 +107,11 @@ function publicProfileFact(id) {
 export function isLocalProfile(id) { return typeof id === 'string' && id.startsWith('profile.') && !!publicProfileFact(id); }
 
 const catalogue = Object.freeze({
-  en: 'ChaskaBox includes product catalogue management in its e-commerce scope.',
-  ur: 'چسکا باکس کے ای کامرس پروجیکٹ میں پروڈکٹ کیٹلاگ کی تنظیم شامل ہے۔',
-  roman: 'ChaskaBox ke e-commerce project mein product catalogue management shamil hai.',
-  href: '#chaskabox',
-  label: 'Open ChaskaBox'
+  en: 'The ChaskaBox case study covers catalogue management, but the portfolio does not list the individual products.',
+  ur: 'چسکا باکس کی کیس اسٹڈی میں کیٹلاگ کی تنظیم کا ذکر ہے، لیکن پورٹ فولیو میں انفرادی مصنوعات کی فہرست نہیں ہے۔',
+  roman: 'ChaskaBox ki case study catalogue management cover karti hai, lekin portfolio mein har product ki list nahi hai.',
+  href: './work.html#chaskabox',
+  label: 'Read the ChaskaBox catalogue case study'
 });
 const chaskaboxContribution = Object.freeze({
   en: 'Mirza reviewed the mobile layouts, prioritized clearer category navigation and ordering copy, and selected four layout directions for further work. Individual implementation ownership and performance results are not verified.',
@@ -105,7 +122,17 @@ const chaskaboxContribution = Object.freeze({
 });
 const contributionQuestion = /\b(?:contribut(?:e|ed|ion|ions|ing)|(?:mirza(?: rameez)?|rameez|his|personal|us ka|un ka|unka)(?:'s)? (?:ka )?(?:kya )?(?:role|responsibilit(?:y|ies))|what (?:did|does) (?:mirza(?: rameez)?|rameez|he) (?:personally )?(?:do|handle|review|design|build)|(?:mirza(?: rameez)?|rameez|us) ne kya (?:kaam )?(?:kiya|kia|kya))\b|کردار|ذمہ داریاں|مرزا.*کیا کام/iu;
 const catalogueQuestion = /\b(?:catalog(?:ue)?|product listings?)\b|ک[یے]ٹ\s*(?:ا)?لاگ|پروڈکٹس? کی فہرست|مصنوعات کی فہرست/iu;
-const catalogueFollowUp = /^(?:what about|and|tell me about|(?:its|the) catalog|اس کے|اس کا|اس کی|کیٹ|(?:us|is) k[aei]|catalog)/iu;
+const assistantIdentity = /^(?:(?:who (?:are|r) (?:you|u)|what are you|what(?: is|'s) your name|tell me about yourself)|(?:aap|ap|tum) (?:kaun|kon) (?:hain|hai|ho)|(?:aap|ap|tum) (?:ka|hara) naam (?:kia|kya) (?:hai|h)|آپ کون (?:ہیں|ہو)|تم کون ہو|آپ کا نام کیا ہے)[?!.؟۔ ]*$/iu;
+const cvTerm = /\b(?:cv|pdf)\b|\br[eé]sum[eé](?!\p{L})|سی\s*وی|ریزیومے/iu;
+const cvName = /\bcv\b|\br[eé]sum[eé](?!\p{L})|سی\s*وی|ریزیومے/iu;
+const cvOwner = /\b(?:mirza|rameez|his|your|professional cv)\b|مرزا|رمیض|ان کی|آپ کی/iu;
+const cvRetrieval = /\b(?:download|open|view|send|share|read|link|pdf|find|access|copy|kahan|kidhar)\b|کہاں|ڈاؤن\s*لوڈ|لنک|دیکھ/iu;
+const cvWritingRequest = /\b(?:(?:write|create|draft|prepare|design|edit|review|improve|update|make|rewrite) (?:a |an |the |my |our )?(?:cv|r[eé]sum[eé])|cv (?:bana|banwa|likh)\w*)(?!\p{L})|سی\s*وی (?:بن|تیار|لکھ)/iu;
+const cvOnly = /^(?:(?:professional )?(?:cv|r[eé]sum[eé])|سی\s*وی)[?!۔؟. ]*$/iu;
+const ownCv = /\b(?:my|our|mera|meri|hamari)\b|میری|میرا/iu;
+const writingIntent = /\b(?:user (?:manuals?|guides?)|manuals?|documentation|sops?|technical writing|dastavez)\b|یوزر (?:مینول|گائیڈ)|دستاویز|ٹیکنیکل رائٹنگ/iu;
+const webIntent = /\b(?:websites?|web (?:development|sites?|apps?)|e[- ]?commerce|landing pages?)\b|ویب\s*سائٹس?|آن لائن اسٹور/iu;
+const joiningServices = /\b(?:and|plus|also|both|aur|or|bhi)\b|[+&]|اور|بھی/iu;
 const aliases = {
   chaskabox:/چسکا باکس/, bandagi:/بندگی کا سفر/, youtube:/یوٹیوب/,
   contact:/قیمت|رابطہ|واٹس.?ایپ|بجٹ|\b(?:available|availability|salary|deadline|book a consultation|mil sakte|kab free)\b/,
@@ -130,13 +157,15 @@ export function route(question, prior) {
   if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
   const profile = publicProfileRoute(q);
   if (profile) return profile;
+  if (assistantIdentity.test(q)) return 'assistant.identity';
   const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
-  if (contributionQuestion.test(q) && (topic === 'chaskabox' ||
-      (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '')))) return 'chaskabox.contribution';
-  if (catalogueQuestion.test(q) && (topic === 'chaskabox' ||
-      (!topic && /^chaskabox(?:\.|$)/.test(prior ?? '') && catalogueFollowUp.test(q)))) {
-    return 'chaskabox.catalogue';
-  }
+  if (topic !== 'contact' && !ownCv.test(q) && !cvWritingRequest.test(q) && (cvOnly.test(q) ||
+      (cvName.test(q) && (cvRetrieval.test(q) || cvOwner.test(q))) ||
+      (cvTerm.test(q) && cvRetrieval.test(q) && prior === 'bio.cv'))) return 'bio.cv';
+  const inChaskaBox = topic === 'chaskabox' || (!topic && /^chaskabox(?:\.|$)/.test(prior ?? ''));
+  if (inChaskaBox && contributionQuestion.test(q)) return 'chaskabox.contribution';
+  if (inChaskaBox && catalogueQuestion.test(q)) return 'chaskabox.catalogue';
+  if (['web','writing'].includes(topic) && webIntent.test(q) && writingIntent.test(q) && joiningServices.test(q)) return 'web.writing';
   return topic ?? 'unknown';
 }
 export function getFact(id) {
@@ -157,5 +186,6 @@ export function evidenceFor(id, question) {
     ];
     return roleSignals.filter(([pattern])=>pattern.test(signal)).map(([,key])=>getFact(key));
   }
+  if (id === 'web.writing') return [getFact('chaskabox'), getFact('documentation')];
   return id === 'web' ? [facts.chaskabox] : id === 'writing' ? [messages.documentation] : id === 'automation' ? [facts.youtube] : [];
 }

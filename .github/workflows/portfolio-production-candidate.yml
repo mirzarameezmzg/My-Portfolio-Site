@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/portfolio-audit-fixes.test.mjs
+      - run: node assistant/evaluate.mjs
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -30,6 +31,44 @@ jobs:
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
           const fs=require('node:fs');
+          async function verifyInquiry(page, base) {
+            await page.goto(base);
+            await page.getByRole('link',{name:'Request Documentation Services'}).click();
+            await page.waitForURL(base+'#contact-form');
+            const form=page.locator('#contact-form');
+            const email=form.getByLabel('Email', {exact:true});
+            const message=form.getByLabel('Message', {exact:true});
+            assert.equal(await form.getByLabel('Inquiry category').inputValue(),'Technical writing');
+            await form.getByLabel('Name',{exact:true}).fill('Portfolio QA');
+            await message.fill('Please share documentation service details.');
+            const whatsapp=form.getByRole('button',{name:'Open WhatsApp draft'});
+            await form.getByRole('button',{name:'Open email draft'}).click();
+            await page.waitForFunction(()=>document.activeElement?.id==='inquiry-email');
+            assert.equal(await email.inputValue(),'');
+            await email.fill('not-an-email');
+            await whatsapp.click();
+            await page.waitForFunction(()=>document.activeElement?.id==='inquiry-email');
+            await email.clear();
+            await message.fill('short');
+            await whatsapp.click();
+            await page.waitForFunction(()=>document.activeElement?.id==='inquiry-message');
+            await message.fill('Please share documentation service details.');
+            let opened=0;
+            await page.route('https://wa.me/**', async route=>{
+              opened+=1;
+              const draft=new URL(route.request().url());
+              assert.equal(draft.pathname,'/923470000040');
+              const body=draft.searchParams.get('text');
+              assert.match(body,/Name: Portfolio QA/);
+              assert.match(body,/Inquiry category: Technical writing/);
+              assert.match(body,/Please share documentation service details/);
+              assert.doesNotMatch(body,/Email:/);
+              await route.fulfill({status:200,contentType:'text/plain',body:'WhatsApp draft intercepted locally'});
+            });
+            await whatsapp.click();
+            await page.getByText('WhatsApp draft intercepted locally').waitFor();
+            assert.equal(opened,1);
+          }
           (async()=>{
             const browser=await chromium.launch();
             try{
@@ -40,7 +79,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-14.portfolio.2');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.3');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -73,6 +112,22 @@ jobs:
               await evidence.waitFor();
               assert.equal(await evidence.getAttribute('href'),'./work.html#chaskabox');
               assert.match(await page.locator('#assistant-log').innerText(),/reviewed the mobile layouts.*four layout directions/);
+              const expectReply=async (prompt, text)=>{
+                const replies=page.locator('#assistant-log .guide-reply');
+                const previous=await replies.count();
+                await question.fill(prompt);
+                await question.press('Enter');
+                const answer=replies.nth(previous);
+                await answer.waitFor();
+                assert.match(await answer.innerText(),text);
+                return answer;
+              };
+              await expectReply('What is in its catalogue?',/does not list the individual products/);
+              await expectReply('Where can I download Mirza’s CV?',/Download CV/);
+              assert.equal(await page.getByRole('link',{name:'Open Mirza’s CV'}).getAttribute('href'),'./resume.html');
+              await expectReply('Can you build a website and write its user manual?',/build a responsive website and write its user manual/);
+              const urduReply=await expectReply('آپ کون ہیں؟',/میں رہنما ہوں/);
+              assert.equal(await urduReply.getAttribute('dir'),'rtl');
               const launcher=page.getByRole('button',{name:'Open Rahnuma'});
               for(const close of [()=>page.keyboard.press('Escape'),()=>page.getByRole('button',{name:'Close assistant'}).click()]){
                 await close();
@@ -89,7 +144,8 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-14.portfolio.2'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.3'"));
+              await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
               try {
@@ -105,6 +161,7 @@ jobs:
                 await phone.waitForFunction(()=>document.activeElement?.id==='assistant-open');
                 await phone.getByRole('link',{name:'View inventory sample'}).click();
                 await phone.waitForURL(base+'samples.html#inventory');
+                await verifyInquiry(phone,base);
               } finally { await mobile.close(); }
               console.log('Local-only production candidate checks passed.');
             }finally{await browser.close();}

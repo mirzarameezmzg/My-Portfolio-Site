@@ -32,3 +32,58 @@ test('contribution follow-ups do not replace ordinary project, catalogue, or con
   assert.equal(route('اس کے کیٹ لاگ کے بارے میں بتائیں', contribution), 'chaskabox.catalogue');
   assert.equal(route('How do I contact Mirza?'), 'contact');
 });
+
+test('CV retrieval is distinct from hiring Mirza for writing', () => {
+  for (const question of [
+    'Where can I download Mirza’s CV?',
+    'Show me your résumé PDF.',
+    'Mirza ka CV kahan hai?',
+    'مرزا رمیض کی سی وی کہاں ہے؟',
+    'CV',
+  ]) assert.equal(route(question), 'bio.cv', question);
+  assert.equal(route('Can you write my CV?'), 'writing');
+  assert.equal(route('Can you write a CV and send it as a PDF?'), 'writing');
+  assert.equal(route('CV bnwany k kitny charges hain?'), 'contact');
+  assert.equal(route('Can I download the PDF?', 'bio.cv'), 'bio.cv');
+  assert.equal(getFact('bio.cv').href, './resume.html');
+});
+
+test('combined website and manual requests cover both deliverables', () => {
+  for (const question of [
+    'Can you build a website and write its user manual?',
+    'Can you write the user manual and build the website too?',
+    'Aap website aur user manual bana sakte hain?',
+    'کیا آپ ویب سائٹ اور اس کا یوزر مینول بنا سکتے ہیں؟',
+  ]) assert.equal(route(question), 'web.writing', question);
+  assert.match(getFact('web.writing').en, /build a responsive website and write its user manual/);
+  assert.equal(route('Can you build a website?'), 'web');
+  assert.equal(route('Can you write a user manual?'), 'writing');
+  assert.equal(route('What is the budget for my website and documentation?'), 'contact');
+  assert.equal(route('What is your official website link?'), 'domain');
+});
+
+test('natural ChaskaBox catalogue follow-ups stay grounded in the correct context', () => {
+  for (const question of [
+    'What is in its catalogue?', 'What is in the catalogue?', 'Which product listings are there?',
+    'Us ki catalogue mein kya hai?', 'اس کی مصنوعات کی فہرست میں کیا ہے؟',
+  ]) {
+    assert.equal(route(question, 'chaskabox'), 'chaskabox.catalogue', question);
+    assert.equal(route(question, 'bandagi'), 'unknown', question);
+  }
+  assert.match(getFact('chaskabox.catalogue').en, /does not list the individual products/);
+  assert.equal(getFact('chaskabox.catalogue').href, './work.html#chaskabox');
+  assert.equal(route('Tell me about Bandagi Ka Safar and its catalogue', 'chaskabox'), 'bandagi');
+});
+
+test('Rahnuma identifies itself separately from Mirza in three languages', () => {
+  for (const question of ['Who are you?', 'آپ کون ہیں؟', 'Aap kaun hain?', 'Tell me about yourself.']) {
+    assert.equal(route(question), 'assistant.identity', question);
+  }
+  const identity = getFact('assistant.identity');
+  assert.match(identity.en, /Rahnuma, Mirza Rameez’s portfolio assistant/);
+  assert.match(identity.ur, /میں رہنما ہوں/);
+  assert.match(identity.roman, /Main Rahnuma hoon/);
+  assert.equal(route('مرزا رمیض کون ہیں؟'), 'bio');
+  assert.equal(route('Who is Mirza Rameez?'), 'bio');
+  assert.equal(route('بندگی کا سفر کیا ہے؟'), 'bandagi');
+});
