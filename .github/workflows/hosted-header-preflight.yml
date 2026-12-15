@@ -1,0 +1,17 @@
+name: Hosted header preflight (offline only)
+on:
+  push:
+    branches:
+      - review/portfolio-hosted-header-preflight
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate candidate policy and fail-closed safeguards
+        run: python3 tests/test-hosted-preview-headers.py
