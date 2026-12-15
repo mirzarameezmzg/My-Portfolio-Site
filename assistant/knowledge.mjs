@@ -81,7 +81,10 @@ export function route(question, prior) {
   if (/\brecruit(?:er|ing)?\b|\brole fit\b|\bjob fit\b|بھرتی|\bnaukri ke liye\b/.test(q)) return 'recruiter';
   if (/\b(?:project brief|proposal|project requirements|requirements for a quote)\b|پروجیکٹ کی ضروریات/.test(q)) return 'scope';
   if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
-  return priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q)) ?? 'unknown';
+  const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
+  if (topic === 'bio' && /ویب\s*سائٹس?|آن لائن اسٹور|\b(?:websites?|landing pages?|online stores?)\b/iu.test(q)) return 'web';
+  if (!topic && /^(?:what (?:does|can) (?:mirza(?: rameez)?|he|you) do for businesses|(?:mirza(?: rameez)? )?business(?:es)? ke liye kya karte hain|مرزا رمیض کاروبار کے لیے کیا کرتے ہیں)[?.؟ ]*$/iu.test(q)) return 'services';
+  return topic ?? 'unknown';
 }
 export function getFact(id) {
   return Object.hasOwn(facts,id) ? facts[id] : Object.hasOwn(messages,id) ? messages[id] : messages.unknown;
