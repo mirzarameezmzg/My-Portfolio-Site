@@ -115,6 +115,8 @@ jobs:
               await page.getByRole('button',{name:'Read reply aloud'}).last().click();
               assert.equal(await count(),6,'Manual retry remains available');
               await page.getByRole('button',{name:'Close assistant'}).click();
+              // Native dialog close dispatches its close event asynchronously.
+              await page.waitForFunction(()=>__voiceQA.current===null && !document.querySelector('#portfolio-assistant').hasAttribute('data-speaking'),{},{timeout:3000});
               assert.equal(await page.evaluate(()=>__voiceQA.current),null,'Close cancels speech');
               console.log('Voice acceptance passed: typed silence, manual speaker, dictated English/Urdu, offline local-only selection, missing Urdu voice, audio error, retry and close. All speech APIs mocked; no audible device test.');
             }finally{await browser.close();}
