@@ -89,8 +89,11 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   speaker?.addEventListener('voiceschanged', updateVoices);
   let recognition;
   let utterance;
+  let dictatedLanguage;
+  let speechStartTimer;
 
   function stopReading() {
+    clearTimeout(speechStartTimer);
     if (utterance) {
       utterance = undefined;
       speaker.cancel();
@@ -110,6 +113,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         return;
       }
       stopReading();
+      dictatedLanguage = undefined;
       try {
         recognition.lang = (language.value === 'ur' || (language.value === 'auto' && lastDetected === 'ur')) ? 'ur-PK' : 'en-PK';
         recognition.start();
@@ -122,8 +126,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     });
     recognition.addEventListener('result', event => {
       field.value = event.results[0][0].transcript.slice(0, field.maxLength);
+      dictatedLanguage = recognition.lang;
       resizeComposer();
-      voiceStatus.textContent = 'Review your question, then tap Send.';
+      voiceStatus.textContent = 'Review your question, then tap Send for a voice reply.';
     });
     recognition.addEventListener('error', () => {
       voiceStatus.textContent = 'Voice input was unavailable. You can type your question.';
@@ -136,6 +141,10 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   }
 
   function readReply(text, lang, button) {
+    if (!speaker || !window.SpeechSynthesisUtterance || !button) {
+      voiceStatus.textContent = 'Voice playback is not supported by this browser. Read the reply above.';
+      return;
+    }
     if (utterance) {
       const sameReply = activeReader === button;
       stopReading();
@@ -144,29 +153,62 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     recognition?.abort();
     const reply = new window.SpeechSynthesisUtterance(text);
     reply.lang = lang === 'ur' ? 'ur-PK' : 'en';
-    const selected = speaker.getVoices().find(voice => voice.voiceURI === voicePicker.value);
-    if (selected?.lang.toLowerCase().startsWith(reply.lang.slice(0, 2))) reply.voice = selected;
+    const prefix = reply.lang.slice(0, 2);
+    const all = speaker.getVoices();
+    const matching = all.filter(voice => voice.lang.toLowerCase().startsWith(prefix));
+    const usable = matching.filter(voice => navigator.onLine || voice.localService === true);
+    const selected = usable.find(voice => voice.voiceURI === voicePicker.value)
+      ?? usable.find(voice => voice.lang.toLowerCase() === reply.lang.toLowerCase())
+      ?? usable.find(voice => voice.localService === true)
+      ?? usable[0];
+    if (!navigator.onLine && !selected) {
+      voiceStatus.textContent = 'No compatible offline voice is available. Reconnect or install a supported device voice.';
+      return;
+    }
+    if (lang === 'ur' && all.length && !selected) {
+      voiceStatus.textContent = 'No Urdu voice is available in this browser. Check your device text-to-speech settings.';
+      return;
+    }
+    if (selected) reply.voice = selected;
     const reset = () => {
       if (utterance !== reply) return;
+      clearTimeout(speechStartTimer);
       utterance = undefined;
       dialog.removeAttribute('data-speaking');
       activeReader?.setAttribute('aria-label', 'Read reply aloud');
-    activeReader = undefined;
+      activeReader = undefined;
     };
+    reply.addEventListener('start', () => {
+      if (utterance !== reply) return;
+      clearTimeout(speechStartTimer);
+      voiceStatus.textContent = '';
+    });
     reply.addEventListener('end', reset);
     reply.addEventListener('error', () => {
       if (utterance !== reply) return;
       reset();
-      voiceStatus.textContent = 'Audio playback was unavailable. You can read the reply above.';
+      voiceStatus.textContent = 'Audio playback was unavailable. Tap the speaker to retry or check your device voice settings.';
     });
-    voiceStatus.textContent = '';
+    voiceStatus.textContent = 'Preparing voice reply…';
     utterance = reply;
     dialog.dataset.speaking = 'true';
     activeReader = button;
     button.setAttribute('aria-label', 'Stop reading');
-    speaker.speak(reply);
+    speechStartTimer = setTimeout(() => {
+      if (utterance !== reply) return;
+      stopReading();
+      voiceStatus.textContent = 'Voice playback did not start. Tap the speaker to retry or check your device voice settings.';
+    }, 10000);
+    try {
+      speaker.speak(reply);
+    } catch {
+      reset();
+      voiceStatus.textContent = 'Audio playback was unavailable. Tap the speaker to retry or check your device voice settings.';
+    }
   }
   dialog.addEventListener('close', () => {
+    cancelResponse();
+    dictatedLanguage = undefined;
     recognition?.abort();
     stopReading();
     settings.open = false;
@@ -260,6 +302,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
       button.addEventListener('click', () => action(button));
       tools.append(button);
+      return button;
     };
     if (navigator.clipboard) add('Copy reply', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', async () => {
       try {
@@ -269,8 +312,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         voiceStatus.textContent = 'Could not copy. Select the reply text to copy it.';
       }
     });
-    if (speaker && window.SpeechSynthesisUtterance) add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button));
+    const reader = speaker && window.SpeechSynthesisUtterance ? add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button)) : null;
     if (tools.childElementCount) log.append(tools);
+    return reader;
   }
   let generation = 0;
   let waiting = false;
@@ -286,7 +330,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     }
     message.textContent = text;
     log.append(message);
-    if (!visitor) replyControls(text, lang);
+    return visitor ? null : replyControls(text, lang);
   }
   let retryQuestion;
   function cancelResponse() {
@@ -304,7 +348,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     field.focus();
   });
   retry.addEventListener('click', () => { if (retryQuestion) respond(retryQuestion, true); });
-  async function respond(question, retrying = false) {
+  async function respond(question, retrying = false, voiceLanguage) {
     if (waiting || !question || question.length > 220) return;
     const turn = ++generation;
     const hasUrdu = /[\u0600-\u06ff]/.test(question);
@@ -366,17 +410,19 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       .filter(id=>!isLocalProfile(id)&&getFact(id).href)
       .map(id=>id==='chaskabox.contribution'?'chaskabox':id))];
     const languages=mode==='both'?['en','ur']:[mode];
+    const spokenParts = [];
+    const appendReply = (text, lang) => spokenParts.push({text, lang, button:addMessage(text, lang)});
     const sections = generated?.answer_type === 'evidence-selected' && mode === 'both'
       ? generated.answer.split('\n\n').map(entry => entry.split('\n')) : [];
     const bilingual = sections.length > 0 && sections.every(parts => parts.length === 2);
     if (bilingual) {
       for (const [english, urdu] of sections) {
-        addMessage(english, 'en');
-        addMessage(urdu, 'ur');
+        appendReply(english, 'en');
+        appendReply(urdu, 'ur');
       }
     } else if (generated) {
-      addMessage(generated.answer, mode === 'roman' ? 'ur-Latn' : mode === 'both' ? 'en' : mode);
-    } else for(const lang of languages)addMessage(answer[lang],lang==='roman'?'ur-Latn':lang);
+      appendReply(generated.answer, mode === 'roman' ? 'ur-Latn' : mode === 'both' ? 'en' : mode);
+    } else for(const lang of languages)appendReply(answer[lang],lang==='roman'?'ur-Latn':lang);
     const originLabel = document.createElement('span');
     originLabel.className = 'guide-reply-origin';
     originLabel.dataset.mode = replyMode;
@@ -406,12 +452,21 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       : generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     updateVoices();
+    if (voiceLanguage && dialog.open) {
+      const preferred = voiceLanguage.toLowerCase().startsWith('ur') ? 'ur' : 'en';
+      const first = spokenParts.find(part => part.lang === preferred) ?? spokenParts[0];
+      if (first) {
+        const spoken = spokenParts.filter(part => part.lang === first.lang).map(part => part.text).join('\n\n');
+        readReply(spoken, first.lang, first.button);
+      }
+    }
     scrollBottom();
   }
   clear.addEventListener('click', () => {
     cancelResponse();
     retry.hidden = true;
     retryQuestion = undefined;
+    dictatedLanguage = undefined;
     stopReading();
     recognition?.abort();
     log.replaceChildren();
@@ -448,7 +503,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     event.preventDefault();
     const question = field.value.trim();
     if (!question || waiting) return;
-    respond(question);
+    const voiceLanguage = dictatedLanguage;
+    dictatedLanguage = undefined;
+    respond(question, false, voiceLanguage);
     field.value = '';
     resizeComposer();
   });
