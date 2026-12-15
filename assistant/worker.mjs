@@ -87,14 +87,25 @@ export default {
     if (!(publicMode ? await turnstileVerified(challenge, env) : await qaVerified(request, env))) {
       return json({error:'unauthorized'},403,origin);
     }
+    const requestId = crypto.randomUUID();
+    const started = Date.now();
+    let inferenceMs = null;
+    let provider = 'not_called';
+    let validation = 'not_run';
+    const finish = (body, status, outcome) => {
+      console.info(JSON.stringify({event:'rahnuma_staging_request',requestId,outcome,status,
+        provider,inferenceMs,validation,durationMs:Date.now()-started}));
+      return json(body,status,origin);
+    };
     const input=await readQuestion(request);
-    if(!input)return json({error:'invalid_question'},400,origin);
-    const fallback=()=>json({mode:'fallback',id:route(input.question,input.prior[0])},200,origin);
-    if(env.AI_ENABLED!=='true'||env.FREE_PLAN_CONFIRMED!=='true'||!env.AI||!env.GATE||!env.RATE_KEY||!safe(input.question))return fallback();
+    if(!input)return finish({error:'invalid_question'},400,'invalid_question');
+    const fallback=reason=>finish({mode:'fallback',id:route(input.question,input.prior[0])},200,reason);
+    if(env.AI_ENABLED!=='true'||env.FREE_PLAN_CONFIRMED!=='true'||!env.AI||!env.GATE||!env.RATE_KEY)return fallback('inference_configuration');
+    if(!safe(input.question))return fallback('input_excluded');
     const evidence=retrieve(input);
-    if(!evidence.length)return fallback();
+    if(!evidence.length)return fallback('no_evidence');
     const messages=prompt(input,evidence);
-    if(encoder.encode(JSON.stringify(messages)).length>6200)return fallback();
+    if(encoder.encode(JSON.stringify(messages)).length>6200)return fallback('prompt_budget');
     const ip=request.headers.get('CF-Connecting-IP');
     if (!ip) return json({error:'unavailable'},503,origin);
     const day=new Date().toISOString().slice(0,10);
@@ -106,15 +117,34 @@ export default {
       const digest = challenge && await crypto.subtle.digest('SHA-256', encoder.encode(challenge));
       const challengeHash = digest && Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
       const permitted=await gate.fetch('https://quota.internal/reserve',{method:'POST',body:JSON.stringify({key,challengeHash})});
-      if (!permitted.ok) return json({error:'limited'},permitted.status===429?429:503,origin);
-      const result=await env.AI.run(DEFAULT_MODEL,{
-        messages,max_tokens:240,temperature:0.2,
-        chat_template_kwargs:{enable_thinking:false}
-      });
-      const answer=validate(result?.response??result?.choices?.[0]?.message?.content,evidence,input.language);
-      return answer?json(answer,200,origin):fallback();
+      if (!permitted.ok) return finish({error:'limited'},permitted.status===429?429:503,'quota_denied');
+      provider = 'pending';
+      const inferenceStarted = Date.now();
+      let result;
+      try {
+        result = await env.AI.run(DEFAULT_MODEL,{
+          messages,max_tokens:240,temperature:0.2,
+          chat_template_kwargs:{enable_thinking:false}
+        });
+        provider = 'returned';
+      } catch {
+        provider = 'error';
+      } finally {
+        inferenceMs = Date.now() - inferenceStarted;
+      }
+      if (provider === 'error') return finish({error:'unavailable'},503,'provider_error');
+      const raw = result?.response ?? result?.choices?.[0]?.message?.content;
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch { validation = 'invalid_json'; }
+      const answer = validate(raw,evidence,input.language);
+      if (answer) validation = 'accepted';
+      else if (raw == null) validation = 'missing_content';
+      else if (typeof raw !== 'string') validation = 'non_text_content';
+      else if (Array.isArray(parsed?.ids) && parsed.ids.length === 0) validation = 'abstained';
+      else if (validation !== 'invalid_json') validation = 'invalid_selection';
+      return answer ? finish(answer,200,'generated') : fallback('validation_rejected');
     } catch {
-      return json({error:'unavailable'},503,origin);
+      return finish({error:'unavailable'},503,'quota_or_worker_error');
     }
   }
 };
