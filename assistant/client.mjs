@@ -207,6 +207,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     }
   }
   dialog.addEventListener('close', () => {
+    cancelResponse();
     dictatedLanguage = undefined;
     recognition?.abort();
     stopReading();
@@ -451,7 +452,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       : generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     updateVoices();
-    if (voiceLanguage) {
+    if (voiceLanguage && dialog.open) {
       const preferred = voiceLanguage.toLowerCase().startsWith('ur') ? 'ur' : 'en';
       const first = spokenParts.find(part => part.lang === preferred) ?? spokenParts[0];
       if (first) {
