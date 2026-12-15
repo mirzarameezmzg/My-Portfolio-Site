@@ -5,6 +5,7 @@ on:
       - release/unified6-production-review
       - review/portfolio-audit-fixes
       - review/portfolio-about-reference-layout
+      - review/portfolio-final-integrated
       - main
 permissions:
   contents: read
@@ -102,7 +103,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.6');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-15.portfolio.7');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -168,7 +169,7 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.6'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-15.portfolio.7'"));
               await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
