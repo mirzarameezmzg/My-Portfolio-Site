@@ -396,7 +396,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     const id = route(question, lastTopic);
     let generated;
     let replyMode = 'local';
-    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello' && id!=='chaskabox.catalogue' && id!=='chaskabox.contribution' && !isLocalProfile(id)){
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='writing.sop-contents' && id!=='hello' && id!=='chaskabox.catalogue' && id!=='chaskabox.contribution' && !isLocalProfile(id)){
       waiting=true;
       send.disabled=true;
       stop.hidden = false;

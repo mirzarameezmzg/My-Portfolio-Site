@@ -87,3 +87,19 @@ test('Rahnuma identifies itself separately from Mirza in three languages', () =>
   assert.equal(route('Who is Mirza Rameez?'), 'bio');
   assert.equal(route('بندگی کا سفر کیا ہے؟'), 'bandagi');
 });
+
+test('EN02 to EN03 supplies SOP contents, not the generic service overview', () => {
+  const parent = route('Which technical documentation can Mirza prepare for a software team?');
+  assert.equal(parent, 'writing');
+  const question = 'What might go in one of those operating procedures?';
+  assert.equal(route(question, parent), 'writing.sop-contents');
+  assert.notEqual(route(question, 'chaskabox'), 'writing.sop-contents');
+  assert.notEqual(route('What SOP did you deliver to a client?', parent), 'writing.sop-contents');
+  assert.equal(route('What should an SOP include?'), 'writing.sop-contents');
+  assert.equal(route('SOP mein kya shamil hota hai?', parent), 'writing.sop-contents');
+  assert.equal(route('ایس او پی میں کیا شامل ہوتا ہے؟', parent), 'writing.sop-contents');
+  const detail = getFact('writing.sop-contents');
+  assert.match(detail.en, /purpose and scope.*ordered steps.*acceptance checks/);
+  assert.match(detail.en, /a sample, not client work/);
+  assert.equal(detail.href, './samples.html#sop');
+});

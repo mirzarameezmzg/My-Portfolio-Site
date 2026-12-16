@@ -104,7 +104,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-16.portfolio.8');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-16.portfolio.9');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -149,6 +149,11 @@ jobs:
                 return answer;
               };
               await expectReply('What is in its catalogue?',/does not list the individual products/);
+              await expectReply('Which technical documentation can Mirza prepare for a software team?', /prepares SOPs/);
+              await expectReply('What might go in one of those operating procedures?', /purpose and scope.*ordered steps/);
+              const sop = page.getByRole('link', {name:'Open the illustrative SOP sample'});
+              assert.equal(await sop.getAttribute('href'),'./samples.html#sop');
+              assert.equal(await page.locator('.guide-reply-origin').last().getAttribute('data-mode'),'local');
               await expectReply('Where can I download Mirza’s CV?',/Download CV/);
               assert.equal(await page.getByRole('link',{name:'Open Mirza’s CV'}).getAttribute('href'),'./resume.html');
               await expectReply('Can you build a website and write its user manual?',/build a responsive website and write its user manual/);
@@ -170,7 +175,7 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-16.portfolio.8'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-16.portfolio.9'"));
               await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});

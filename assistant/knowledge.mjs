@@ -74,6 +74,12 @@ export const messages = {
   language: {en:'Rahnuma supports English, Urdu and Roman Urdu. Auto follows your prompt, or choose your preferred language above.',ur:'رہنما انگریزی، اردو اور رومن اردو میں جواب دیتا ہے۔ آپ اپنی پسند کی زبان منتخب کر سکتے ہیں۔',roman:'Rahnuma English, Urdu aur Roman Urdu mein jawab deta hai. Aap upar apni pasand ki language chun sakte hain.'},
   recruiter: {en:'For web roles, see ChaskaBox and the development experience. For documentation or sourcing roles, compare the role requirements with the published experience, then contact Mirza to confirm fit and availability.',ur:'ویب کے کام کے لیے چسکا باکس اور تجربہ دیکھیں۔ رائٹنگ یا سورسنگ کے لیے ذمہ داریاں شائع شدہ تجربے سے ملائیں اور دستیابی براہ راست معلوم کریں۔',roman:'Web role ke liye ChaskaBox aur development experience dekhein. Writing ya sourcing role ke requirements ko tajurbe se milayein aur availability Mirza se confirm karein.',href:'#experience',label:'Review relevant experience'},
   scope: {en:'For a proposal, share your project type, goals, required features, preferred deadline and approximate budget. Use the contact form to choose how to follow up. Mirza can confirm scope, price and availability directly.',ur:'تجویز کے لیے پروجیکٹ کی قسم، مقصد، مطلوبہ فیچرز، وقت اور اندازاً بجٹ بتائیں۔ قیمت اور دستیابی براہ راست طے کریں۔',roman:'Proposal ke liye project type, maqsad, zaroori features, deadline aur andazay ka budget batayein. Price aur availability seedha Mirza se confirm karein.',href:'#contact-form',label:'Open project inquiry'},
+  'writing.sop-contents': {
+    en:'An SOP can include its purpose and scope, who does and reviews the work, prerequisites, ordered steps, acceptance checks, and what to do if something goes wrong. For example, the illustrative inventory SOP shows how to verify the item and lot, record an issue, and escalate discrepancies. It is a sample, not client work.',
+    ur:'ایس او پی میں مقصد، دائرۂ کار، کام کرنے اور جائزہ لینے والوں کی ذمہ داریاں، ضروری ابتدائی شرائط، مرحلہ وار ہدایات، جانچ اور مسئلہ آنے کی صورت میں کارروائی شامل ہو سکتی ہے۔ مثالی انوینٹری ایس او پی میں آئٹم اور لاٹ کی تصدیق، ریکارڈ کا اندراج اور اختلاف کی اطلاع دینے کا طریقہ ہے۔ یہ نمونہ ہے، کسی کلائنٹ کا کام نہیں۔',
+    roman:'SOP mein maqsad, scope, kaam aur review ki zimmedariyan, zaroori shartein, qadam ba qadam hidayaat, checks aur maslay ki surat mein karwai shamil ho sakti hai. Misali inventory SOP mein item aur lot verify karna, record banana aur farq report karna dikhaya gaya hai. Yeh namoona hai, client ka kaam nahi.',
+    href:'./samples.html#sop',label:'Open the illustrative SOP sample'
+  },
   documentation: {en:'Business Productivity & Documentation covers structured business documents, inventory organization and reporting workflows.',ur:'اس پروجیکٹ میں کاروباری دستاویزات، انوینٹری اور رپورٹنگ کی تنظیم شامل ہے۔',roman:'Is project mein business documents, inventory organization aur reporting workflows shamil hain.',href:'#documentation',label:'Open documentation project'}
 };
 // Only owner-confirmed or published portfolio destinations; no account activity claims.
@@ -162,6 +168,13 @@ export function route(question, prior) {
   if (topic !== 'contact' && !ownCv.test(q) && !cvWritingRequest.test(q) && (cvOnly.test(q) ||
       (cvName.test(q) && (cvRetrieval.test(q) || cvOwner.test(q))) ||
       (cvTerm.test(q) && cvRetrieval.test(q) && prior === 'bio.cv'))) return 'bio.cv';
+  const sopTerm = /\b(?:sops?|(?:standard )?operating procedures?)\b|ایس\s*او\s*پی|معیاری (?:طریقۂ|طریقہ) کار/iu;
+  const asksContents = /\b(?:what (?:might|would|should|can|goes|is)|contents?|includ\w*|sections?|structure|kya|kia)\b|کیا|شامل/iu;
+  const asksForVerifiedHistory = /\b(?:client|customer|real|previous|past|actual|did|deliver(?:ed)?|proof|verified)\b|کلائنٹ|حقیقی|پچھل/iu;
+  const hasWritingContext = ['writing', 'documentation', 'writing.sop-contents'].includes(prior);
+  const refersBack = /\b(?:those|that|one of|us|un)\b|اس|ان/iu;
+  if ((!topic || topic === 'writing') && sopTerm.test(q) && asksContents.test(q) &&
+      !asksForVerifiedHistory.test(q) && (!refersBack.test(q) || hasWritingContext)) return 'writing.sop-contents';
   const inChaskaBox = topic === 'chaskabox' || (!topic && /^chaskabox(?:\.|$)/.test(prior ?? ''));
   if (inChaskaBox && contributionQuestion.test(q)) return 'chaskabox.contribution';
   if (inChaskaBox && catalogueQuestion.test(q)) return 'chaskabox.catalogue';
