@@ -7,6 +7,7 @@ on:
       - review/portfolio-about-reference-layout
       - review/portfolio-final-integrated
       - review/portfolio-final-android-integrated
+      - review/portfolio-final-release-gate
       - main
 permissions:
   contents: read
@@ -21,6 +22,7 @@ jobs:
           node-version: 22
       - run: node --test tests/portfolio-audit-fixes.test.mjs
       - run: node assistant/evaluate.mjs
+      - run: node tools/hero-cache-acceptance.cjs .
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
       - run: npx playwright install --with-deps chromium
       - run: |
