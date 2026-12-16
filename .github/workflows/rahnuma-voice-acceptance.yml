@@ -4,6 +4,7 @@ on:
     branches:
       - review/rahnuma-voice-acceptance
       - review/portfolio-final-integrated
+      - review/rahnuma-android-voice-repair
 permissions:
   contents: read
 jobs:
@@ -40,17 +41,18 @@ jobs:
                 ],fail:false};
                 Object.defineProperty(navigator,'onLine',{get:()=>qa.online,configurable:true});
                 class Recognition extends EventTarget {
-                  constructor(){super();qa.recognition=this;}
-                  start(){}
-                  stop(){this.dispatchEvent(new Event('end'));}
-                  abort(){this.dispatchEvent(new Event('end'));}
+                  constructor(){super();qa.recognition=this;this.addEventListener('end',()=>{qa.capturing=false;});}
+                  start(){qa.capturing=true;}
+                  stop(){setTimeout(()=>this.dispatchEvent(new Event('end')),80);}
+                  abort(){qa.abortCalls=(qa.abortCalls||0)+1;this.dispatchEvent(new Event('end'));}
                 }
                 class Utterance extends EventTarget {constructor(text){super();this.text=text;}}
                 const speech=new EventTarget();
                 speech.getVoices=()=>qa.voices;
                 speech.cancel=()=>{qa.current=null;};
                 speech.speak=reply=>{
-                  qa.calls.push({text:reply.text,lang:reply.lang,voice:reply.voice?.voiceURI});
+                  if(qa.capturing) throw new Error('Audio focus is still held by microphone');
+                  qa.calls.push({text:reply.text,lang:reply.lang,voice:reply.voice?.voiceURI,rate:reply.rate});
                   qa.current=reply;
                   reply.dispatchEvent(new Event(qa.fail?'error':'start'));
                 };
@@ -90,11 +92,13 @@ jobs:
               await page.getByRole('button',{name:'Stop reading'}).click();
               await dictate('Who are you?');
               assert.equal(await count(),2,'Dictated question gets auto playback');
-              assert.equal((await latest()).lang,'en');
+              assert.equal((await latest()).lang,'en-US');
+              assert.equal(await page.evaluate(()=>__voiceQA.abortCalls||0),0,'Completed capture should not be aborted before audio');
               await page.evaluate(()=>{document.querySelector('#guide-language').value='ur';});
               await dictate('آپ کون ہیں؟');
               assert.equal(await count(),3);
               assert.equal((await latest()).voice,'ur-local');
+              assert.equal((await latest()).rate,0.9);
               assert.match((await latest()).text,/رہنما/);
               await page.evaluate(()=>{__voiceQA.online=false;__voiceQA.voices=__voiceQA.voices.filter(v=>v.voiceURI!=='ur-local');});
               await dictate('آپ کون ہیں؟');
@@ -119,6 +123,24 @@ jobs:
               // Native dialog close dispatches its close event asynchronously.
               await page.waitForFunction(()=>__voiceQA.current===null && !document.querySelector('#portfolio-assistant').hasAttribute('data-speaking'),{},{timeout:3000});
               assert.equal(await page.evaluate(()=>__voiceQA.current),null,'Close cancels speech');
+              await page.getByRole('button',{name:'Open Rahnuma'}).click();
+              await page.getByRole('button',{name:'Dictate question'}).click();
+              await page.evaluate(()=>{
+                const e=new Event('result');
+                Object.defineProperty(e,'results',{value:[[{transcript:'آپ کون ہیں؟'}]]});
+                __voiceQA.recognition.dispatchEvent(e);
+              });
+              await page.getByRole('button',{name:'Send question'}).click();
+              await page.waitForFunction(()=>__voiceQA.calls.length===7);
+              assert.equal(await page.evaluate(()=>__voiceQA.capturing),false,'Playback waits for actual capture end');
+              await page.locator('#guide-settings summary').click();
+              await page.getByRole('checkbox',{name:'Auto-read submitted replies'}).check();
+              await page.locator('#guide-settings summary').click();
+              await field.fill('آپ کون ہیں؟');
+              await field.press('Enter');
+              await page.waitForFunction(()=>__voiceQA.calls.length===8);
+              assert.equal((await latest()).voice,'ur-local');
+              console.log('Android focus and opt-in auto-read checks passed (mocked).');
               console.log('Voice acceptance passed: typed silence, manual speaker, dictated English/Urdu, offline local-only selection, missing Urdu voice, audio error, retry and close. All speech APIs mocked; no audible device test.');
             }finally{await browser.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
