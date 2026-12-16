@@ -78,11 +78,13 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   const speaker = window.speechSynthesis;
   const voicePicker = document.getElementById('guide-voice');
   const voiceChoice = document.getElementById('guide-voice-choice');
+  const autoRead = document.getElementById('guide-auto-read');
+  const voiceLocale = voice => voice.lang.toLowerCase().replaceAll('_','-');
   function updateVoices() {
     const chosen = voicePicker.value;
-    const voices = speaker?.getVoices().filter(voice => voice.lang.toLowerCase().startsWith(replyVoice.slice(0,2))) ?? [];
+    const voices = speaker?.getVoices().filter(voice => voiceLocale(voice).startsWith(replyVoice.slice(0,2))) ?? [];
     voicePicker.replaceChildren(new Option('Browser default',''));
-    for (const voice of voices) voicePicker.add(new Option(voice.name, voice.voiceURI));
+    for (const voice of voices) voicePicker.add(new Option(`${voice.name} (${voice.lang}${voice.localService ? ', on-device' : ''})`, voice.voiceURI));
     if (voices.some(voice => voice.voiceURI === chosen)) voicePicker.value = chosen;
     voiceChoice.hidden = !lastReply || voices.length === 0;
   }
@@ -91,9 +93,14 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   let utterance;
   let dictatedLanguage;
   let speechStartTimer;
+  let recognitionActive = false;
+  let pendingPlayback;
+  let captureTimer;
 
   function stopReading() {
     clearTimeout(speechStartTimer);
+    clearTimeout(captureTimer);
+    pendingPlayback = undefined;
     if (utterance) {
       utterance = undefined;
       speaker.cancel();
@@ -117,6 +124,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       try {
         recognition.lang = (language.value === 'ur' || (language.value === 'auto' && lastDetected === 'ur')) ? 'ur-PK' : 'en-PK';
         recognition.start();
+        recognitionActive = true;
         mic.setAttribute('aria-pressed', 'true');
         mic.setAttribute('aria-label', 'Stop dictation');
         voiceStatus.textContent = 'Listening… Your browser may process audio online.';
@@ -134,9 +142,14 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       voiceStatus.textContent = 'Voice input was unavailable. You can type your question.';
     });
     recognition.addEventListener('end', () => {
+      recognitionActive = false;
+      clearTimeout(captureTimer);
+      const playback = pendingPlayback;
+      pendingPlayback = undefined;
       mic.setAttribute('aria-pressed', 'false');
       mic.setAttribute('aria-label', 'Dictate question');
       if (voiceStatus.textContent.startsWith('Listening')) voiceStatus.textContent = 'No speech detected. Try again or type your question.';
+      if (playback && dialog.open) playback();
     });
   }
 
@@ -150,15 +163,24 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       stopReading();
       if (sameReply) return;
     }
-    recognition?.abort();
+    if (recognitionActive) {
+      pendingPlayback = () => readReply(text, lang, button);
+      voiceStatus.textContent = 'Finishing microphone capture before playback…';
+      captureTimer = setTimeout(() => {
+        pendingPlayback = undefined;
+        voiceStatus.textContent = 'Microphone is still active. Tap the speaker to retry.';
+      }, 4000);
+      try { recognition.stop(); } catch { /* Wait for the capture end event. */ }
+      return;
+    }
     const reply = new window.SpeechSynthesisUtterance(text);
     reply.lang = lang === 'ur' ? 'ur-PK' : 'en';
     const prefix = reply.lang.slice(0, 2);
     const all = speaker.getVoices();
-    const matching = all.filter(voice => voice.lang.toLowerCase().startsWith(prefix));
+    const matching = all.filter(voice => voiceLocale(voice).split('-')[0] === prefix);
     const usable = matching.filter(voice => navigator.onLine || voice.localService === true);
     const selected = usable.find(voice => voice.voiceURI === voicePicker.value)
-      ?? usable.find(voice => voice.lang.toLowerCase() === reply.lang.toLowerCase())
+      ?? usable.find(voice => voiceLocale(voice) === reply.lang.toLowerCase())
       ?? usable.find(voice => voice.localService === true)
       ?? usable[0];
     if (!navigator.onLine && !selected) {
@@ -169,7 +191,8 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       voiceStatus.textContent = 'No Urdu voice is available in this browser. Check your device text-to-speech settings.';
       return;
     }
-    if (selected) reply.voice = selected;
+    if (selected) { reply.voice = selected; reply.lang = selected.lang.replaceAll('_','-'); }
+    if (lang === 'ur') reply.rate = 0.9;
     const reset = () => {
       if (utterance !== reply) return;
       clearTimeout(speechStartTimer);
@@ -181,13 +204,14 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     reply.addEventListener('start', () => {
       if (utterance !== reply) return;
       clearTimeout(speechStartTimer);
-      voiceStatus.textContent = '';
+      voiceStatus.textContent = selected ? `Speaking: ${selected.name} (${selected.lang})` : `Speaking: browser default (${reply.lang})`;
     });
-    reply.addEventListener('end', reset);
-    reply.addEventListener('error', () => {
+    reply.addEventListener('end', () => { if (utterance === reply) voiceStatus.textContent = ''; reset(); });
+    reply.addEventListener('error', event => {
       if (utterance !== reply) return;
       reset();
-      voiceStatus.textContent = 'Audio playback was unavailable. Tap the speaker to retry or check your device voice settings.';
+      const reason = ['not-allowed','audio-busy','audio-hardware','network','language-unavailable','voice-unavailable','synthesis-unavailable','synthesis-failed','text-too-long','invalid-argument','canceled','interrupted'].includes(event.error) ? ` (${event.error})` : '';
+      voiceStatus.textContent = `Audio playback was unavailable${reason}. Tap the speaker to retry or check your device voice settings.`;
     });
     voiceStatus.textContent = 'Preparing voice reply…';
     utterance = reply;
@@ -503,7 +527,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     event.preventDefault();
     const question = field.value.trim();
     if (!question || waiting) return;
-    const voiceLanguage = dictatedLanguage;
+    const voiceLanguage = dictatedLanguage ?? (autoRead?.checked ? (language.value === 'ur' || /[\u0600-\u06ff]/.test(question) ? 'ur-PK' : 'en-PK') : undefined);
     dictatedLanguage = undefined;
     respond(question, false, voiceLanguage);
     field.value = '';
