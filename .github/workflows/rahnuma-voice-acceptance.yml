@@ -1,0 +1,149 @@
+name: Rahnuma voice acceptance (mocked browser speech)
+on:
+  push:
+    branches:
+      - review/rahnuma-voice-acceptance
+      - review/portfolio-final-integrated
+      - review/rahnuma-android-voice-repair
+      - review/portfolio-final-android-integrated
+      - review/portfolio-final-release-gate
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check assistant/client.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise voice controls without microphone or paid inference
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/voice-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try {
+              const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+              await page.addInitScript(()=>{
+                const qa=window.__voiceQA={calls:[],online:true,voices:[
+                  {lang:'en-US',voiceURI:'en-local',name:'English fixture',localService:true},
+                  {lang:'ur-PK',voiceURI:'ur-local',name:'Urdu fixture',localService:true},
+                  {lang:'ur-PK',voiceURI:'ur-remote',name:'Remote Urdu fixture',localService:false}
+                ],fail:false};
+                Object.defineProperty(navigator,'onLine',{get:()=>qa.online,configurable:true});
+                class Recognition extends EventTarget {
+                  constructor(){super();qa.recognition=this;this.addEventListener('end',()=>{qa.capturing=false;});}
+                  start(){qa.capturing=true;}
+                  stop(){setTimeout(()=>this.dispatchEvent(new Event('end')),80);}
+                  abort(){qa.abortCalls=(qa.abortCalls||0)+1;this.dispatchEvent(new Event('end'));}
+                }
+                class Utterance extends EventTarget {constructor(text){super();this.text=text;}}
+                const speech=new EventTarget();
+                speech.getVoices=()=>qa.voices;
+                speech.cancel=()=>{qa.current=null;};
+                speech.speak=reply=>{
+                  if(qa.capturing) throw new Error('Audio focus is still held by microphone');
+                  qa.calls.push({text:reply.text,lang:reply.lang,voice:reply.voice?.voiceURI,rate:reply.rate});
+                  qa.current=reply;
+                  reply.dispatchEvent(new Event(qa.fail?'error':'start'));
+                };
+                Object.defineProperty(window,'SpeechRecognition',{value:Recognition,configurable:true});
+                Object.defineProperty(window,'SpeechSynthesisUtterance',{value:Utterance,configurable:true});
+                Object.defineProperty(window,'speechSynthesis',{value:speech,configurable:true});
+              });
+              await page.goto('http://127.0.0.1:4173/');
+              await page.getByRole('button',{name:'Open Rahnuma'}).click();
+              const field=page.getByRole('textbox',{name:'Your question'});
+              await field.waitFor();
+              const status=page.locator('#guide-voice-status');
+              const count=()=>page.evaluate(()=>__voiceQA.calls.length);
+              const latest=()=>page.evaluate(()=>__voiceQA.calls.at(-1));
+              const replyCount=()=>page.locator('.guide-reply').count();
+              async function dictate(text){
+                const n=await replyCount();
+                await page.getByRole('button',{name:'Dictate question'}).click();
+                await page.evaluate(text=>{
+                  const e=new Event('result');
+                  Object.defineProperty(e,'results',{value:[[{transcript:text}]]});
+                  __voiceQA.recognition.dispatchEvent(e);
+                  __voiceQA.recognition.dispatchEvent(new Event('end'));
+                },text);
+                assert.equal(await field.inputValue(),text);
+                assert.equal(await replyCount(),n,'dictation must not auto-submit');
+                await page.getByRole('button',{name:'Send question'}).click();
+                await page.locator('.guide-reply').nth(n).waitFor();
+              }
+              await field.fill('Who are you?');
+              await field.press('Enter');
+              await page.locator('.guide-reply').first().waitFor();
+              assert.equal(await count(),0,'Typed answers must remain silent');
+              await page.getByRole('button',{name:'Read reply aloud'}).first().click();
+              assert.equal(await count(),1,'Manual speaker must work');
+              assert.equal((await latest()).voice,'en-local');
+              await page.getByRole('button',{name:'Stop reading'}).click();
+              await dictate('Who are you?');
+              assert.equal(await count(),2,'Dictated question gets auto playback');
+              assert.equal((await latest()).lang,'en-US');
+              assert.equal(await page.evaluate(()=>__voiceQA.abortCalls||0),0,'Completed capture should not be aborted before audio');
+              await page.evaluate(()=>{document.querySelector('#guide-language').value='ur';});
+              await dictate('آپ کون ہیں؟');
+              assert.equal(await count(),3);
+              assert.equal((await latest()).voice,'ur-local');
+              assert.equal((await latest()).rate,0.9);
+              assert.match((await latest()).text,/رہنما/);
+              await page.evaluate(()=>{__voiceQA.online=false;__voiceQA.voices=__voiceQA.voices.filter(v=>v.voiceURI!=='ur-local');});
+              await dictate('آپ کون ہیں؟');
+              assert.equal(await count(),3,'Do not use remote speech while offline');
+              assert.match(await status.innerText(),/No compatible offline voice/);
+              await page.evaluate(()=>{__voiceQA.voices.push({lang:'ur-PK',voiceURI:'ur-local',name:'Urdu fixture',localService:true});});
+              await dictate('آپ کون ہیں؟');
+              assert.equal(await count(),4);
+              assert.equal((await latest()).voice,'ur-local');
+              await page.evaluate(()=>{__voiceQA.online=true;__voiceQA.voices=__voiceQA.voices.filter(v=>!v.lang.startsWith('ur'));});
+              await dictate('آپ کون ہیں؟');
+              assert.equal(await count(),4);
+              assert.match(await status.innerText(),/No Urdu voice/);
+              await page.evaluate(()=>{__voiceQA.voices.push({lang:'ur-PK',voiceURI:'ur-local',name:'Urdu fixture',localService:true});__voiceQA.fail=true;});
+              await dictate('آپ کون ہیں؟');
+              assert.equal(await count(),5);
+              assert.match(await status.innerText(),/Audio playback was unavailable/);
+              await page.evaluate(()=>{__voiceQA.fail=false;});
+              await page.getByRole('button',{name:'Read reply aloud'}).last().click();
+              assert.equal(await count(),6,'Manual retry remains available');
+              await page.getByRole('button',{name:'Close assistant'}).click();
+              // Native dialog close dispatches its close event asynchronously.
+              await page.waitForFunction(()=>__voiceQA.current===null && !document.querySelector('#portfolio-assistant').hasAttribute('data-speaking'),{},{timeout:3000});
+              assert.equal(await page.evaluate(()=>__voiceQA.current),null,'Close cancels speech');
+              await page.getByRole('button',{name:'Open Rahnuma'}).click();
+              await page.getByRole('button',{name:'Dictate question'}).click();
+              await page.evaluate(()=>{
+                const e=new Event('result');
+                Object.defineProperty(e,'results',{value:[[{transcript:'آپ کون ہیں؟'}]]});
+                __voiceQA.recognition.dispatchEvent(e);
+              });
+              await page.getByRole('button',{name:'Send question'}).click();
+              await page.waitForFunction(()=>__voiceQA.calls.length===7);
+              assert.equal(await page.evaluate(()=>__voiceQA.capturing),false,'Playback waits for actual capture end');
+              await page.locator('#guide-settings summary').click();
+              await page.getByRole('checkbox',{name:'Auto-read submitted replies'}).check();
+              await page.locator('#guide-settings summary').click();
+              await field.fill('آپ کون ہیں؟');
+              await field.press('Enter');
+              await page.waitForFunction(()=>__voiceQA.calls.length===8);
+              assert.equal((await latest()).voice,'ur-local');
+              console.log('Android focus and opt-in auto-read checks passed (mocked).');
+              console.log('Voice acceptance passed: typed silence, manual speaker, dictated English/Urdu, offline local-only selection, missing Urdu voice, audio error, retry and close. All speech APIs mocked; no audible device test.');
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE

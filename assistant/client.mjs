@@ -78,19 +78,29 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   const speaker = window.speechSynthesis;
   const voicePicker = document.getElementById('guide-voice');
   const voiceChoice = document.getElementById('guide-voice-choice');
+  const autoRead = document.getElementById('guide-auto-read');
+  const voiceLocale = voice => voice.lang.toLowerCase().replaceAll('_','-');
   function updateVoices() {
     const chosen = voicePicker.value;
-    const voices = speaker?.getVoices().filter(voice => voice.lang.toLowerCase().startsWith(replyVoice.slice(0,2))) ?? [];
+    const voices = speaker?.getVoices().filter(voice => voiceLocale(voice).startsWith(replyVoice.slice(0,2))) ?? [];
     voicePicker.replaceChildren(new Option('Browser default',''));
-    for (const voice of voices) voicePicker.add(new Option(voice.name, voice.voiceURI));
+    for (const voice of voices) voicePicker.add(new Option(`${voice.name} (${voice.lang}${voice.localService ? ', on-device' : ''})`, voice.voiceURI));
     if (voices.some(voice => voice.voiceURI === chosen)) voicePicker.value = chosen;
     voiceChoice.hidden = !lastReply || voices.length === 0;
   }
   speaker?.addEventListener('voiceschanged', updateVoices);
   let recognition;
   let utterance;
+  let dictatedLanguage;
+  let speechStartTimer;
+  let recognitionActive = false;
+  let pendingPlayback;
+  let captureTimer;
 
   function stopReading() {
+    clearTimeout(speechStartTimer);
+    clearTimeout(captureTimer);
+    pendingPlayback = undefined;
     if (utterance) {
       utterance = undefined;
       speaker.cancel();
@@ -110,9 +120,11 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         return;
       }
       stopReading();
+      dictatedLanguage = undefined;
       try {
         recognition.lang = (language.value === 'ur' || (language.value === 'auto' && lastDetected === 'ur')) ? 'ur-PK' : 'en-PK';
         recognition.start();
+        recognitionActive = true;
         mic.setAttribute('aria-pressed', 'true');
         mic.setAttribute('aria-label', 'Stop dictation');
         voiceStatus.textContent = 'Listening… Your browser may process audio online.';
@@ -122,51 +134,105 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     });
     recognition.addEventListener('result', event => {
       field.value = event.results[0][0].transcript.slice(0, field.maxLength);
+      dictatedLanguage = recognition.lang;
       resizeComposer();
-      voiceStatus.textContent = 'Review your question, then tap Send.';
+      voiceStatus.textContent = 'Review your question, then tap Send for a voice reply.';
     });
     recognition.addEventListener('error', () => {
       voiceStatus.textContent = 'Voice input was unavailable. You can type your question.';
     });
     recognition.addEventListener('end', () => {
+      recognitionActive = false;
+      clearTimeout(captureTimer);
+      const playback = pendingPlayback;
+      pendingPlayback = undefined;
       mic.setAttribute('aria-pressed', 'false');
       mic.setAttribute('aria-label', 'Dictate question');
       if (voiceStatus.textContent.startsWith('Listening')) voiceStatus.textContent = 'No speech detected. Try again or type your question.';
+      if (playback && dialog.open) playback();
     });
   }
 
   function readReply(text, lang, button) {
+    if (!speaker || !window.SpeechSynthesisUtterance || !button) {
+      voiceStatus.textContent = 'Voice playback is not supported by this browser. Read the reply above.';
+      return;
+    }
     if (utterance) {
       const sameReply = activeReader === button;
       stopReading();
       if (sameReply) return;
     }
-    recognition?.abort();
+    if (recognitionActive) {
+      pendingPlayback = () => readReply(text, lang, button);
+      voiceStatus.textContent = 'Finishing microphone capture before playback…';
+      captureTimer = setTimeout(() => {
+        pendingPlayback = undefined;
+        voiceStatus.textContent = 'Microphone is still active. Tap the speaker to retry.';
+      }, 4000);
+      try { recognition.stop(); } catch { /* Wait for the capture end event. */ }
+      return;
+    }
     const reply = new window.SpeechSynthesisUtterance(text);
     reply.lang = lang === 'ur' ? 'ur-PK' : 'en';
-    const selected = speaker.getVoices().find(voice => voice.voiceURI === voicePicker.value);
-    if (selected?.lang.toLowerCase().startsWith(reply.lang.slice(0, 2))) reply.voice = selected;
+    const prefix = reply.lang.slice(0, 2);
+    const all = speaker.getVoices();
+    const matching = all.filter(voice => voiceLocale(voice).split('-')[0] === prefix);
+    const usable = matching.filter(voice => navigator.onLine || voice.localService === true);
+    const selected = usable.find(voice => voice.voiceURI === voicePicker.value)
+      ?? usable.find(voice => voiceLocale(voice) === reply.lang.toLowerCase())
+      ?? usable.find(voice => voice.localService === true)
+      ?? usable[0];
+    if (!navigator.onLine && !selected) {
+      voiceStatus.textContent = 'No compatible offline voice is available. Reconnect or install a supported device voice.';
+      return;
+    }
+    if (lang === 'ur' && all.length && !selected) {
+      voiceStatus.textContent = 'No Urdu voice is available in this browser. Check your device text-to-speech settings.';
+      return;
+    }
+    if (selected) { reply.voice = selected; reply.lang = selected.lang.replaceAll('_','-'); }
+    if (lang === 'ur') reply.rate = 0.9;
     const reset = () => {
       if (utterance !== reply) return;
+      clearTimeout(speechStartTimer);
       utterance = undefined;
       dialog.removeAttribute('data-speaking');
       activeReader?.setAttribute('aria-label', 'Read reply aloud');
-    activeReader = undefined;
+      activeReader = undefined;
     };
-    reply.addEventListener('end', reset);
-    reply.addEventListener('error', () => {
+    reply.addEventListener('start', () => {
+      if (utterance !== reply) return;
+      clearTimeout(speechStartTimer);
+      voiceStatus.textContent = selected ? `Speaking: ${selected.name} (${selected.lang})` : `Speaking: browser default (${reply.lang})`;
+    });
+    reply.addEventListener('end', () => { if (utterance === reply) voiceStatus.textContent = ''; reset(); });
+    reply.addEventListener('error', event => {
       if (utterance !== reply) return;
       reset();
-      voiceStatus.textContent = 'Audio playback was unavailable. You can read the reply above.';
+      const reason = ['not-allowed','audio-busy','audio-hardware','network','language-unavailable','voice-unavailable','synthesis-unavailable','synthesis-failed','text-too-long','invalid-argument','canceled','interrupted'].includes(event.error) ? ` (${event.error})` : '';
+      voiceStatus.textContent = `Audio playback was unavailable${reason}. Tap the speaker to retry or check your device voice settings.`;
     });
-    voiceStatus.textContent = '';
+    voiceStatus.textContent = 'Preparing voice reply…';
     utterance = reply;
     dialog.dataset.speaking = 'true';
     activeReader = button;
     button.setAttribute('aria-label', 'Stop reading');
-    speaker.speak(reply);
+    speechStartTimer = setTimeout(() => {
+      if (utterance !== reply) return;
+      stopReading();
+      voiceStatus.textContent = 'Voice playback did not start. Tap the speaker to retry or check your device voice settings.';
+    }, 10000);
+    try {
+      speaker.speak(reply);
+    } catch {
+      reset();
+      voiceStatus.textContent = 'Audio playback was unavailable. Tap the speaker to retry or check your device voice settings.';
+    }
   }
   dialog.addEventListener('close', () => {
+    cancelResponse();
+    dictatedLanguage = undefined;
     recognition?.abort();
     stopReading();
     settings.open = false;
@@ -260,6 +326,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
       button.addEventListener('click', () => action(button));
       tools.append(button);
+      return button;
     };
     if (navigator.clipboard) add('Copy reply', '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', async () => {
       try {
@@ -269,8 +336,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         voiceStatus.textContent = 'Could not copy. Select the reply text to copy it.';
       }
     });
-    if (speaker && window.SpeechSynthesisUtterance) add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button));
+    const reader = speaker && window.SpeechSynthesisUtterance ? add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button)) : null;
     if (tools.childElementCount) log.append(tools);
+    return reader;
   }
   let generation = 0;
   let waiting = false;
@@ -286,7 +354,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     }
     message.textContent = text;
     log.append(message);
-    if (!visitor) replyControls(text, lang);
+    return visitor ? null : replyControls(text, lang);
   }
   let retryQuestion;
   function cancelResponse() {
@@ -304,7 +372,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     field.focus();
   });
   retry.addEventListener('click', () => { if (retryQuestion) respond(retryQuestion, true); });
-  async function respond(question, retrying = false) {
+  async function respond(question, retrying = false, voiceLanguage) {
     if (waiting || !question || question.length > 220) return;
     const turn = ++generation;
     const hasUrdu = /[\u0600-\u06ff]/.test(question);
@@ -328,7 +396,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     const id = route(question, lastTopic);
     let generated;
     let replyMode = 'local';
-    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='hello' && id!=='chaskabox.catalogue' && !isLocalProfile(id)){
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='writing.sop-contents' && id!=='hello' && id!=='chaskabox.catalogue' && id!=='chaskabox.contribution' && !isLocalProfile(id)){
       waiting=true;
       send.disabled=true;
       stop.hidden = false;
@@ -362,19 +430,23 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     if(generated)lastTopic=generated.sources[0];
     else if(answer!==messages.unknown && id!=='hello')lastTopic=id;
     if(replyMode!=='connection-fallback' && safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
-    prior=(generated?.sources??(lastTopic?[lastTopic]:[])).filter(id=>!isLocalProfile(id)&&getFact(id).href);
+    prior=[...new Set((generated?.sources??(lastTopic?[lastTopic]:[]))
+      .filter(id=>!isLocalProfile(id)&&getFact(id).href)
+      .map(id=>id==='chaskabox.contribution'?'chaskabox':id))];
     const languages=mode==='both'?['en','ur']:[mode];
+    const spokenParts = [];
+    const appendReply = (text, lang) => spokenParts.push({text, lang, button:addMessage(text, lang)});
     const sections = generated?.answer_type === 'evidence-selected' && mode === 'both'
       ? generated.answer.split('\n\n').map(entry => entry.split('\n')) : [];
     const bilingual = sections.length > 0 && sections.every(parts => parts.length === 2);
     if (bilingual) {
       for (const [english, urdu] of sections) {
-        addMessage(english, 'en');
-        addMessage(urdu, 'ur');
+        appendReply(english, 'en');
+        appendReply(urdu, 'ur');
       }
     } else if (generated) {
-      addMessage(generated.answer, mode === 'roman' ? 'ur-Latn' : mode === 'both' ? 'en' : mode);
-    } else for(const lang of languages)addMessage(answer[lang],lang==='roman'?'ur-Latn':lang);
+      appendReply(generated.answer, mode === 'roman' ? 'ur-Latn' : mode === 'both' ? 'en' : mode);
+    } else for(const lang of languages)appendReply(answer[lang],lang==='roman'?'ur-Latn':lang);
     const originLabel = document.createElement('span');
     originLabel.className = 'guide-reply-origin';
     originLabel.dataset.mode = replyMode;
@@ -404,12 +476,21 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       : generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
     replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
     updateVoices();
+    if (voiceLanguage && dialog.open) {
+      const preferred = voiceLanguage.toLowerCase().startsWith('ur') ? 'ur' : 'en';
+      const first = spokenParts.find(part => part.lang === preferred) ?? spokenParts[0];
+      if (first) {
+        const spoken = spokenParts.filter(part => part.lang === first.lang).map(part => part.text).join('\n\n');
+        readReply(spoken, first.lang, first.button);
+      }
+    }
     scrollBottom();
   }
   clear.addEventListener('click', () => {
     cancelResponse();
     retry.hidden = true;
     retryQuestion = undefined;
+    dictatedLanguage = undefined;
     stopReading();
     recognition?.abort();
     log.replaceChildren();
@@ -446,7 +527,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     event.preventDefault();
     const question = field.value.trim();
     if (!question || waiting) return;
-    respond(question);
+    const voiceLanguage = dictatedLanguage ?? (autoRead?.checked ? (language.value === 'ur' || /[\u0600-\u06ff]/.test(question) ? 'ur-PK' : 'en-PK') : undefined);
+    dictatedLanguage = undefined;
+    respond(question, false, voiceLanguage);
     field.value = '';
     resizeComposer();
   });
