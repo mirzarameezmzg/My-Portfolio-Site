@@ -1,0 +1,65 @@
+name: Rahnuma Urdu male voice evaluation (offline CPU)
+on:
+  push:
+    branches: [review/rahnuma-male-voice-evaluation]
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install fixed evaluation runtime
+        run: python -m pip install 'piper-tts==1.4.1'
+      - name: Download published male Urdu model and provenance
+        run: |
+          set -eu
+          mkdir -p /tmp/rahnuma-voice-model voice-evaluation
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/3c9919bec280ce2a6f31a9de5d09108c336ddac1/ur/ur_PK/fasih/medium
+          for file in ur_PK-fasih-medium.onnx ur_PK-fasih-medium.onnx.json MODEL_CARD; do
+            curl --fail --location --retry 1 --max-time 80 "$base/$file" -o "/tmp/rahnuma-voice-model/$file"
+          done
+          sha256sum /tmp/rahnuma-voice-model/* > voice-evaluation/model-sha256.txt
+          cp /tmp/rahnuma-voice-model/MODEL_CARD voice-evaluation/
+      - name: Generate real speech for fixed non-sensitive portfolio fixtures
+        run: |
+          python <<'PY'
+          import wave, time, json, pathlib, math, array
+          from piper import PiperVoice
+          root=pathlib.Path('voice-evaluation')
+          model=pathlib.Path('/tmp/rahnuma-voice-model/ur_PK-fasih-medium.onnx')
+          voice=PiperVoice.load(str(model))
+          fixtures=[
+            ('01-greeting','السلام علیکم! میں رہنما ہوں۔ آپ کیسے ہیں؟'),
+            ('02-introduction','مرزا رمیض ویب ڈویلپمنٹ اور تکنیکی تحریر کی خدمات فراہم کرتے ہیں۔'),
+            ('03-followup','ضرور، میں آپ کو طریقہ کار، ضروری جانچ اور ممکنہ استثنا سمجھا سکتا ہوں۔'),
+            ('04-mixed-language','مرزا رمیض AI، ویب ڈویلپمنٹ اور B2B سورسنگ پر کام کرتے ہیں۔'),
+          ]
+          results=[]
+          for ident,txt in fixtures:
+            output=root/(ident+'.wav')
+            start=time.perf_counter()
+            with wave.open(str(output),'wb') as file:
+              voice.synthesize_wav(txt,file)
+            elapsed=time.perf_counter()-start
+            with wave.open(str(output),'rb') as file:
+              duration=file.getnframes()/file.getframerate()
+              pcm=array.array('h',file.readframes(file.getnframes()))
+              assert file.getsampwidth()==2 and duration>0.5 and max(map(abs,pcm))>100
+              results.append({'id':ident,'text':txt,'duration_seconds':round(duration,3),'cpu_seconds':round(elapsed,3),'real_time_factor':round(elapsed/duration,3)})
+          report={'model':'ur_PK-fasih-medium','revision':'3c9919bec280ce2a6f31a9de5d09108c336ddac1','piper_version':'1.4.1','results':results,'scope':'CPU WAV synthesis only. Human pronunciation and voice quality, mobile browser latency, licensing provenance and integration remain unverified.'}
+          (root/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rahnuma-urdu-male-evaluation
+          path: voice-evaluation/
+          retention-days: 3
