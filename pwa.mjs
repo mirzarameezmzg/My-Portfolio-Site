@@ -73,30 +73,75 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
       updateViaCache:'none'
     });
     let reloadAfterUpdate = false;
+    let timeout;
+    let checking = false;
     function showUpdate() {
-      updateButton.hidden = !(registration.waiting && navigator.serviceWorker.controller);
+      const waiting = registration.waiting && navigator.serviceWorker.controller;
+      updateButton.hidden = !(waiting || installed() || checking || reloadAfterUpdate);
+      updateButton.textContent = waiting || reloadAfterUpdate ? 'Update app' : 'Check for updates';
+      updateButton.disabled = checking || reloadAfterUpdate;
+    }
+    function reset(message) {
+      clearTimeout(timeout);
+      checking = reloadAfterUpdate = false;
+      showStatus(message);
+      showUpdate();
     }
     function watchInstalling() {
-      const installing = registration.installing;
-      installing?.addEventListener('statechange', showUpdate);
+      const worker = registration.installing;
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed') {
+          if (checking) reset('Update ready. Choose Update app to restart.');
+          setTimeout(showUpdate, 0);
+        } else if (worker.state === 'redundant' && checking) {
+          reset('Update could not be downloaded. Try again when connected.');
+        } else showUpdate();
+      });
     }
     registration.addEventListener('updatefound', watchInstalling);
+    standalone.addEventListener('change', showUpdate);
+    window.addEventListener('pageshow', showUpdate);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadAfterUpdate) {
+        clearTimeout(timeout);
+        reloadAfterUpdate = false;
+        window.location.reload();
+      } else {
+        showUpdate();
+      }
+    });
     watchInstalling();
     showUpdate();
-    updateButton.addEventListener('click', () => {
-      if (!registration.waiting) return;
-      reloadAfterUpdate = true;
-      updateButton.disabled = true;
-      showStatus('Updating the portfolio…');
-      registration.waiting.postMessage({type:'APPLY_PORTFOLIO_UPDATE'});
-    });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    updateButton.addEventListener('click', async () => {
+      if (checking || reloadAfterUpdate) return;
+      const waiting = registration.waiting;
+      if (waiting) {
+        reloadAfterUpdate = true;
+        showUpdate();
+        showStatus('Updating the portfolio…');
+        timeout = setTimeout(() => reset('Update did not finish. Please try again.'), 15000);
+        try { waiting.postMessage({type:'APPLY_PORTFOLIO_UPDATE'}); }
+        catch { reset('Update could not start. Please try again.'); }
+        return;
+      }
+      if (!navigator.onLine) return reset('You’re offline. Reconnect to check for updates.');
+      checking = true;
       showUpdate();
-      if (reloadAfterUpdate) window.location.reload();
+      showStatus('Checking for updates…');
+      timeout = setTimeout(() => reset('Update check timed out. Please try again.'), 30000);
+      try {
+        await registration.update();
+        if (!checking) return;
+        if (registration.waiting) reset('Update ready. Choose Update app to restart.');
+        else if (registration.installing) showStatus('Downloading the update…');
+        else reset('Your portfolio app is up to date.');
+      } catch { reset('Unable to check for updates. Please try again.'); }
     });
     let checked = 0;
     function checkUpdate() {
-      if (Date.now()-checked < 60000 || !navigator.onLine) return;
+      showUpdate();
+      if (checking || reloadAfterUpdate || registration.waiting || Date.now()-checked < 60000 || !navigator.onLine) return;
       checked = Date.now();
       registration.update().catch(() => {});
     }
