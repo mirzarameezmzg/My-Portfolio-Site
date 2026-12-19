@@ -40,7 +40,7 @@ const edges = [
  ['greeting','hello','Hello!','سلام','Salam!']
 ];
 for(const [type,expect,...questions] of edges) questions.forEach((question,i)=>cases.push({
-  type,expect,question,lang:['en','ur','roman'][i],...(type==='follow-up'?{prior:expect}:{})
+  type,expect:type === 'greeting' && i>0 ? 'greeting.salaam' : expect,question,lang:['en','ur','roman'][i],...(type==='follow-up'?{prior:expect}:{})
 }));
 const mixed = [
  ['domain','Official website کا لنک کیا ہے؟'], ['chaskabox','ChaskaBox کے بارے میں بتائیں'],

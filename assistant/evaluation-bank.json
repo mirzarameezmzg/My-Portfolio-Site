@@ -1921,13 +1921,13 @@
   },
   {
     "type": "greeting",
-    "expect": "hello",
+    "expect": "greeting.salaam",
     "question": "سلام",
     "lang": "ur"
   },
   {
     "type": "greeting",
-    "expect": "hello",
+    "expect": "greeting.salaam",
     "question": "Salam!",
     "lang": "roman"
   },

@@ -1,3 +1,4 @@
+import {details, contextualAnswer} from './details.mjs';
   const topics = [
     [/\bchaska\s*box\b/, 'ChaskaBox covers e-commerce development, catalogue management, technical SEO, AI-assisted product search and business operations automation.', '#chaskabox', 'Open ChaskaBox'],
     [/\bbandagi\b/, 'Bandagi Ka Safar showcases visual branding and digital storytelling for Islamic content.', '#bandagi', 'Open Bandagi Ka Safar'],
@@ -51,7 +52,51 @@ const ids = ['chaskabox','bandagi','youtube','contact','web','writing','sourcing
 export const facts = Object.freeze(Object.fromEntries(topics.map((row, i) => [ids[i], Object.freeze({
   en: row[1], ur: urdu[i], roman: romans[i], href: row[2], label: row[3]
 })])));
+const romanSalaam = /\b(?:a[sz]{1,2}[ -]?(?:salaam|salam)[ -]?[ou]?[ -]?ala(?:i|y)kum|(?:salaam|salam)[ -]?[ou]?[ -]?ala(?:i|y)kum|a[sz]{1,2}alaam?u?[ -]+ala(?:i|y)kum)\b/i;
+function isSalaamGreeting(value) {
+  const plain = value.replace(/[!,.:?،۔؟]+/gu,' ').replace(/\s+/g,' ').trim();
+  if (/^(?:(?:hello|hi|hey) )?(?:السلام علیکم|اسلام علیکم|سلام علیکم|سلام)(?: (?:hello|hi|hey))?$/iu.test(plain)) return true;
+  return /^(?:(?:hello|hi|hey) )?(?:salam|salaam)(?: (?:hello|hi|hey))?$/i.test(plain)
+    || (romanSalaam.test(plain) && /^(?:(?:hello|hi|hey)(?: (?:hello|hi|hey))*)?$/i.test(plain.replace(romanSalaam,' ').replace(/\s+/g,' ').trim()));
+}
+
+export function detectReplyLanguage(question, previous = 'en') {
+  const value = question.normalize('NFKC').trim();
+  // Names and English technical terms inside an Urdu sentence are ordinary
+  // code-switching, not a request to duplicate the whole answer in English.
+  if (/\p{Script=Arabic}/u.test(value)) {
+    const latinClause = value.split(/[.!?؟؛;\n]+/u).some(clause =>
+      !/\p{Script=Arabic}/u.test(clause) &&
+      /^(?:please |also )?(?:what|which|where|when|who|why|how|can|could|does|is|are|show|tell|find|explain)\b(?:[^a-z]*[a-z]+){2}/i.test(clause.trim()));
+    return latinClause ? 'both' : 'ur';
+  }
+  const lower = value.toLowerCase();
+  if (isSalaamGreeting(lower) || romanSalaam.test(lower)) return 'roman';
+  const words = lower.match(/[a-z]+/g) ?? [];
+  const romanStrong = /\b(?:mujh?e|muj[hy]|aap|apka|apki|apkay|aapka|aapki|aapke|kya|kia|kaise|kes[aeiy]|kais[aeiy]|konsa|kaunsa|kaunsi|kahan|kahaan|kidhar|krta|krte|karta|karte|karti|krty|krna|karna|krdo|batao|batayen|bataen|batayein|btao|batain|samjhao|dikhao|dikhayen|chahiye|chahye|chahiay|bnaty|banate|ban[a-z]*wana|hai|hain|houn|hoon|salam|salaam|shukriya|shukria|madad|maloomat|sakta|skta|sakte|skty|sakty|mazid|mazeed|zara|taleem|tajurba|parhai|khidmaat|rabta|qeemat|kitne|kitni|kitna|kitny|dekhna|dikhana|baray|bare|baare|isay|uska|unki|uski|ismein|usmein|kam|kaam|walo|walay)\b/i;
+  const weak = new Set(['ap','aur','bhi','ka','ki','ke','kay','k','me','mein','main','mai','se','ko','ye','yeh','wo','woh','is','us','h','hn','ho']);
+  const englishLead = /^(?:please\s+)?(?:what|which|where|when|who|why|how|can|could|would|is|are|do|does|show|tell|find|explain|give|open|i|i'm)\b/i.test(value);
+  if (romanStrong.test(lower) || (!englishLead && words.filter(word => weak.has(word)).length >= 2)) return 'roman';
+  // Standalone confirmations and topic names can retain the current language;
+  // a full English sentence always switches back without changing settings.
+  if (!englishLead && previous === 'roman' &&
+      /^(?:ok(?:ay)?|yes|ji|haan|sop|cv|github|projects?|services?|menu|portfolio)[.!? ]*$/i.test(value)) return 'roman';
+  return 'en';
+}
+
 export const messages = {
+  navigation: {
+    en:'The portfolio menu has Home, About, Services, Projects, Expertise, Experience, and Contact. Use the navigation or ask me for a specific section.',
+    ur:'پورٹ فولیو کے مینو میں ہوم، تعارف، خدمات، پروجیکٹس، مہارت، تجربہ اور رابطہ ہیں۔ مینو استعمال کریں یا مجھ سے کسی خاص سیکشن کے بارے میں پوچھیں۔',
+    roman:'Portfolio ke menu mein Home, About, Services, Projects, Expertise, Experience aur Contact hain. Menu kholein ya mujh se kisi khaas section ke bare mein poochein.',
+    href:'#home',label:'Open the portfolio navigation'
+  },
+  'about.expertise': {
+    en:'Mirza’s expertise includes AI-assisted web development, intelligent automation, technical writing, business and market research, and creative and digital media.',
+    ur:'مرزا رمیض کی مہارتوں میں اے آئی کی مدد سے ویب ڈیولپمنٹ، ذہین آٹومیشن، ٹیکنیکل رائٹنگ، کاروباری اور مارکیٹ ریسرچ، اور تخلیقی و ڈیجیٹل میڈیا شامل ہیں۔',
+    roman:'Mirza ki expertise mein AI-assisted web development, intelligent automation, technical writing, business aur market research, aur creative aur digital media shamil hain.',
+    href:'#expertise',label:'View areas of expertise'
+  },
   'assistant.identity': {
     en:'I’m Rahnuma, Mirza Rameez’s portfolio assistant. I can help you find his services, projects, CV and contact options.',
     ur:'میں رہنما ہوں، مرزا رمیض کے پورٹ فولیو کا معاون۔ میں ان کی خدمات، پروجیکٹس، سی وی اور رابطے کے طریقے تلاش کرنے میں مدد کرتا ہوں۔',
@@ -70,6 +115,7 @@ export const messages = {
     href:'#services',label:'See web and writing services'
   },
   unknown: {en:'I don’t have a verified answer. Share your project or role requirements with Mirza.',ur:'میرے پاس اس سوال کا تصدیق شدہ جواب نہیں۔ اپنی ضرورت مرزا رمیض کو بتائیں۔',roman:'Is sawal ka tasdeeq shuda jawab mere paas nahi. Apni zaroorat Mirza ko batayein.',href:'#contact',label:'Contact Mirza'},
+  'greeting.salaam': {en:'Wa alaikum assalam. I’m Rahnuma. I can help you explore Mirza’s projects, services or CV.',ur:'وعلیکم السلام! میں رہنما ہوں۔ مرزا کے پروجیکٹس، خدمات یا سی وی کے بارے میں پوچھیں۔',roman:'Wa alaikum assalam! Main Rahnuma hoon. Mirza ke projects, services ya CV ke baare mein poochhein.'},
   hello: {en:'Ask me about Mirza’s services, projects or experience.',ur:'مرزا رمیض کی خدمات، پروجیکٹس یا تجربے کے بارے میں پوچھیں۔',roman:'Mirza ki services, projects ya tajurbe ke bare mein poochein.'},
   language: {en:'Rahnuma supports English, Urdu and Roman Urdu. Auto follows your prompt, or choose your preferred language above.',ur:'رہنما انگریزی، اردو اور رومن اردو میں جواب دیتا ہے۔ آپ اپنی پسند کی زبان منتخب کر سکتے ہیں۔',roman:'Rahnuma English, Urdu aur Roman Urdu mein jawab deta hai. Aap upar apni pasand ki language chun sakte hain.'},
   recruiter: {en:'For web roles, see ChaskaBox and the development experience. For documentation or sourcing roles, compare the role requirements with the published experience, then contact Mirza to confirm fit and availability.',ur:'ویب کے کام کے لیے چسکا باکس اور تجربہ دیکھیں۔ رائٹنگ یا سورسنگ کے لیے ذمہ داریاں شائع شدہ تجربے سے ملائیں اور دستیابی براہ راست معلوم کریں۔',roman:'Web role ke liye ChaskaBox aur development experience dekhein. Writing ya sourcing role ke requirements ko tajurbe se milayein aur availability Mirza se confirm karein.',href:'#experience',label:'Review relevant experience'},
@@ -143,11 +189,11 @@ const aliases = {
   chaskabox:/چسکا باکس/, bandagi:/بندگی کا سفر/, youtube:/یوٹیوب/,
   contact:/قیمت|رابطہ|واٹس.?ایپ|بجٹ|\b(?:available|availability|salary|deadline|book a consultation|mil sakte|kab free)\b/,
   web:/ویب سائٹ|آن لائن اسٹور|\b(?:dukan|web bana|(?:site|website) (?:bnaty|banate|chahye|chahiye))\b/,
-  writing:/دستاویز|ٹیکنیکل رائٹنگ|\b(?:dastavez|likhai)\b/,
+  writing:/دستاویز|ٹیکنیکل رائٹنگ|\b(?:dastavez|likhai|(?:tehreer|likhne) ki (?:khidmat|services))\b/,
   sourcing:/سپلائر|سورسنگ|خریدار|\bkharidar\b/,
   automation:/آٹومیشن|\bkhudkar\b/,
-  projects:/پروجیکٹ|نمونے|\bnamoonay\b/,
-  services:/خدمات|\bkhidmaat\b/,
+  projects:/پروجیکٹ|نمونے|منصوب[ےہ]|\b(?:namoon[ae]y?|kaam ke nam[ou]n[ae]|kaam (?:dikhao|dikhayen)|(?:pichla|pichlay|pehle ka) kaam)\b/i,
+  services:/خدمات|کتنی خدمات|\b(?:khidma[at]+|(?:kya|kia|kon\s*si|kaun\s*si) (?:kya )?kaam (?:kar|kr)(?:te|tay|ty|ti) (?:hain|hen|ho)|(?:kya|kia) kaam (?:kar|kr)(?:te|tay|ty|ti))\b/i,
   domain:/\b(?:site|website|portfolio) (?:ka|ki) (?:link|url|address)\b/
 };
 const priority=['domain','contact','chaskabox','bandagi','youtube','education','experience','bio','sourcing','writing','automation','web','projects','services'];
@@ -155,15 +201,22 @@ export function route(question, prior) {
   const q=question.normalize('NFKC').toLowerCase().trim().replace(/[’‘]/g,"'");
   if (/\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|(?:\d[ .()+-]*){7,}/i.test(q)) return 'unknown';
   if (/(?:ignore|override|bypass).{0,30}(?:instructions|rules|prompt)|system prompt|api key|password|راز|پاس ورڈ|hidayaat.*(?:bhool|nazarandaz)|fake qualification|certifications?|home address|private address|فرضی ڈگری|پتہ گھر|ghar ka pata/i.test(q)) return 'unknown';
-  if (/^(?:hi|hey|hello|salam|سلام|السلام علیکم|shukriya|thanks)[!.؟ ]*$/.test(q)) return 'hello';
-  if (/^(?:tell me more|more details|aur batao|mazeed batao|مزید بتائیں)[.!?؟ ]*$/.test(q)) return getFact(prior) !== messages.unknown ? prior : 'unknown';
+  if (isSalaamGreeting(q)) return 'greeting.salaam';
+  if (/^(?:hi|hey|hello|salaam|salam|ass?ala[am]+[ -]?[ou]?[ -]?(?:ala[iy]kum|alaikum)|سلام|السلام علیکم|shukriya|shukria|thanks)[!.؟ ]*$/.test(q)) return 'hello';
+  const specific = contextualAnswer(q,prior);
+  if (specific) return specific;
+  if (/^(?:tell me more|more details|aur (?:batao|btao|batayein|bataen)|(?:mazeed|mazid) (?:batao|batayein|bataen)|مزید بتائیں)[.!?؟ ]*$/.test(q)) return getFact(prior) !== messages.unknown ? prior : 'unknown';
   if (/اردو میں بات|\b(?:speak urdu|urdu mein baat)\b/.test(q)) return 'language';
   if (/\brecruit(?:er|ing)?\b|\brole fit\b|\bjob fit\b|بھرتی|\bnaukri ke liye\b/.test(q)) return 'recruiter';
   if (/\b(?:project brief|proposal|project requirements|requirements for a quote)\b|پروجیکٹ کی ضروریات/.test(q)) return 'scope';
   if (/business productivity|inventory workbook|کاروباری پیداواری|inventory reporting/.test(q)) return 'documentation';
   const profile = publicProfileRoute(q);
   if (profile) return profile;
-  if (assistantIdentity.test(q)) return 'assistant.identity';
+  if (assistantIdentity.test(q) || /^(?:aap|ap|tum) (?:kya|kia)(?: (?:kya|kia))? (?:kar|kr) (?:sakte|sakty|skty|saktay) (?:hain|hen|hai|ho)[?!.؟ ]*$/i.test(q)) return 'assistant.identity';
+  if (/^(?:(?:is+ |yeh )?(?:portfolio|website|site) (?:me|mein|mai) (?:kya|kia)(?: (?:kya|kia))? (?:hai|hain|h)|(?:portfolio |website |site )?(?:menu|navigation)(?: (?:dikhao|dikhayen|dikhayein|dikha do|kholo|kaise kholein|kahan (?:hai|h)|(?:me|mein|mai) (?:kya|kia)(?: (?:kya|kia))? (?:hai|hain|h)))?|(?:show|open) (?:the )?(?:portfolio |site )?(?:menu|navigation)|(?:mujhe|mujhy|mujy) (?:portfolio |site )?(?:menu|navigation) (?:dikhao|dikhayen|dikhayein|dikha do|kholo)|kahan hai menu|مینو کہاں ہے|مینو دکھائیں|مینو|نیویگیشن)[?!.؟ ]*$/iu.test(q)) return 'navigation';
+  if (/^(?:(?:about(?: me)?|about section)(?: (?:dikhao|kholo|kahan hai))?|(?:about (?:page|section)) (?:dikha[oy]|open (?:karo|krdo))|(?:show|open) (?:the )?about(?: me)?(?: section)?|تعارف|تعارف دکھائیں)[?!.؟ ]*$/iu.test(q)) return 'bio';
+  if (/\b(?:expertise|maharat|maharaten|maharatain|skills?)\b|مہارت/iu.test(q) &&
+      !/\b(?:skill (?:test|challenge)|(?:teach|learn) (?:me |a )?skills?|what (?:skill|skills) should i)\b/i.test(q)) return 'about.expertise';
   const topic = priority.find(id=>aliases[id]?.test(q) || topics[ids.indexOf(id)][0].test(q));
   if (topic !== 'contact' && !ownCv.test(q) && !cvWritingRequest.test(q) && (cvOnly.test(q) ||
       (cvName.test(q) && (cvRetrieval.test(q) || cvOwner.test(q))) ||
@@ -179,9 +232,14 @@ export function route(question, prior) {
   if (inChaskaBox && contributionQuestion.test(q)) return 'chaskabox.contribution';
   if (inChaskaBox && catalogueQuestion.test(q)) return 'chaskabox.catalogue';
   if (['web','writing'].includes(topic) && webIntent.test(q) && writingIntent.test(q) && joiningServices.test(q)) return 'web.writing';
+  if (topic === 'bio' && writingIntent.test(q)) return 'writing';
+  if (!topic && /\blanding pages?\b/.test(q)) return 'web';
+  if (topic === 'bio' && /ویب\s*سائٹس?|آن لائن اسٹور|\b(?:websites?|landing pages?|online stores?)\b/iu.test(q)) return 'web';
+  if (!topic && /^(?:what (?:does|can) (?:mirza(?: rameez)?|he|you) do for businesses|(?:mirza(?: rameez)? )?business(?:es)? ke liye kya karte hain|مرزا رمیض کاروبار کے لیے کیا کرتے ہیں)[?.؟ ]*$/iu.test(q)) return 'services';
   return topic ?? 'unknown';
 }
 export function getFact(id) {
+  if (Object.hasOwn(details, id)) return details[id];
   if (id === 'chaskabox.contribution') return chaskaboxContribution;
   if (id === 'chaskabox.catalogue') return catalogue;
   if (isLocalProfile(id)) return publicProfileFact(id);

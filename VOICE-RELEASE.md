@@ -1,0 +1,7 @@
+# Portfolio speech and update review, 19 December 2026
+
+The public candidate keeps hosted inference and analytics off and retains the public site design. The standalone app checks for updates on demand and can still install the shell if an optional audio file is unavailable. The speech pack contains fixed portfolio replies. It never needs a visitor recording, identity or transcript to be built.
+
+For the first 70 clips, see the previous owner-only audio review. Twenty were re-rendered for this release, and 26 new files cover follow-ups and the WordPress link. The [additional audio build](https://github.com/mirzarameezmzg/My-Portfolio-Site/actions/runs/50497238574) pins the [Urdu Fasih voice](https://huggingface.co/rhasspy/piper-voices/blob/b4e358ffcb232591bf73a540e70f7de528e4174a/ur/ur_PK/fasih/medium/MODEL_CARD) and the [English Joe voice](https://huggingface.co/rhasspy/piper-voices/blob/3c9919bec280ce2a6f31a9de5d09108c336ddac1/en/en_US/joe/medium/MODEL_CARD). Only generated audio is packaged.
+
+Use node --test tests/*.test.mjs, node assistant/evaluate.mjs, node assistant/worker.test.mjs and node tools/hero-cache-acceptance.cjs . for local checks. With Playwright and Chromium installed, node tools/rahnuma-release.cjs checks an actual service worker transition using two test release markers, offline playback and the CV. This test is independent of the hosted benchmark. Audio playback events do not confirm pronunciation or automatic playback on a physical phone.

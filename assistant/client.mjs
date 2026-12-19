@@ -1,6 +1,15 @@
+import {baseTopic, details} from './details.mjs';
+import {clips} from './audio-clips.mjs';
 import {safe} from './privacy.mjs';
+import {availableVoices, isKnownMaleVoice, selectVoice, spokenLanguage} from './voice.mjs';
 import {setupWhatsApp} from './whatsapp.mjs';
-import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge.mjs';
+import {facts, isLocalProfile, detectReplyLanguage, evidenceFor, getFact, messages, route} from './knowledge.mjs';
+
+// Translate only a verbatim entry from the approved catalogue for speech.
+// Never read an approximate answer in place of the message on screen.
+const romanAudio = new Map([...Object.values(facts), ...Object.values(messages), ...Object.values(details),
+  ...['chaskabox.catalogue','chaskabox.contribution'].map(getFact)].map(fact => [fact.roman,fact.ur]));
+const spokenText = (text,lang) => lang === 'ur-Latn' ? (romanAudio.get(text) ?? text) : text;
 
 (() => {
   const dialog = document.getElementById('portfolio-assistant');
@@ -79,18 +88,26 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   const voicePicker = document.getElementById('guide-voice');
   const voiceChoice = document.getElementById('guide-voice-choice');
   const autoRead = document.getElementById('guide-auto-read');
-  const voiceLocale = voice => voice.lang.toLowerCase().replaceAll('_','-');
+  const voicePreferences = new Map();
   function updateVoices() {
-    const chosen = voicePicker.value;
-    const voices = speaker?.getVoices().filter(voice => voiceLocale(voice).startsWith(replyVoice.slice(0,2))) ?? [];
-    voicePicker.replaceChildren(new Option('Browser default',''));
-    for (const voice of voices) voicePicker.add(new Option(`${voice.name} (${voice.lang}${voice.localService ? ', on-device' : ''})`, voice.voiceURI));
+    const voices = availableVoices(speaker?.getVoices() ?? [], replyVoice, navigator.onLine);
+    voicePicker.replaceChildren(new Option('Rahnuma · male',''));
+    for (const voice of voices) {
+      voicePicker.add(new Option(`${voice.name} (${voice.lang}${voice.localService ? ', on-device' : ''}${isKnownMaleVoice(voice, replyVoice) ? ', male' : ''})`, voice.voiceURI));
+    }
+    const chosen = voicePreferences.get(spokenLanguage(replyVoice));
     if (voices.some(voice => voice.voiceURI === chosen)) voicePicker.value = chosen;
     voiceChoice.hidden = !lastReply || voices.length === 0;
   }
+  voicePicker.addEventListener('change', () => {
+    voicePreferences.set(spokenLanguage(replyVoice), voicePicker.value);
+  });
+  window.addEventListener('online', updateVoices);
+  window.addEventListener('offline', updateVoices);
   speaker?.addEventListener('voiceschanged', updateVoices);
   let recognition;
   let utterance;
+  let activeClip;
   let dictatedLanguage;
   let speechStartTimer;
   let recognitionActive = false;
@@ -101,6 +118,11 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     clearTimeout(speechStartTimer);
     clearTimeout(captureTimer);
     pendingPlayback = undefined;
+    if (activeClip) {
+      const clip = activeClip;
+      activeClip = undefined;
+      clip.pause();
+    }
     if (utterance) {
       utterance = undefined;
       speaker.cancel();
@@ -122,7 +144,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       stopReading();
       dictatedLanguage = undefined;
       try {
-        recognition.lang = (language.value === 'ur' || (language.value === 'auto' && lastDetected === 'ur')) ? 'ur-PK' : 'en-PK';
+        recognition.lang = (spokenLanguage(language.value) === 'ur' || (language.value === 'auto' && spokenLanguage(lastDetected) === 'ur')) ? 'ur-PK' : 'en-PK';
         recognition.start();
         recognitionActive = true;
         mic.setAttribute('aria-pressed', 'true');
@@ -153,18 +175,18 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     });
   }
 
-  function readReply(text, lang, button) {
-    if (!speaker || !window.SpeechSynthesisUtterance || !button) {
+  function readReply(text, lang, button, skipClip = false) {
+    if (!button) {
       voiceStatus.textContent = 'Voice playback is not supported by this browser. Read the reply above.';
       return;
     }
-    if (utterance) {
+    if (utterance || activeClip) {
       const sameReply = activeReader === button;
       stopReading();
       if (sameReply) return;
     }
     if (recognitionActive) {
-      pendingPlayback = () => readReply(text, lang, button);
+      pendingPlayback = () => readReply(text, lang, button, skipClip);
       voiceStatus.textContent = 'Finishing microphone capture before playback…';
       captureTimer = setTimeout(() => {
         pendingPlayback = undefined;
@@ -173,26 +195,60 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       try { recognition.stop(); } catch { /* Wait for the capture end event. */ }
       return;
     }
+    const baseLanguage = spokenLanguage(lang);
+    const chosen = voicePreferences.get(baseLanguage);
+    const preferred = chosen && availableVoices(speaker?.getVoices() ?? [], baseLanguage, navigator.onLine)
+      .some(voice => voice.voiceURI === chosen) ? chosen : undefined;
+    const clipPaths = clips[baseLanguage];
+    const source = !skipClip && !preferred && Object.hasOwn(clipPaths, text) ? clipPaths[text] : undefined;
+    if (source && typeof window.Audio === 'function') {
+      const clip = new window.Audio(source);
+      activeClip = clip;
+      activeReader = button;
+      button.setAttribute('aria-label', 'Stop reading');
+      dialog.dataset.speaking = 'true';
+      voiceStatus.textContent = 'Preparing Rahnuma voice…';
+      const finish = () => { if (activeClip === clip) { stopReading(); voiceStatus.textContent = ''; } };
+      const fallback = error => {
+        if (activeClip !== clip) return;
+        stopReading();
+        if (error?.name === 'NotAllowedError') voiceStatus.textContent = 'Tap the speaker to play the Rahnuma voice.';
+        else readReply(text, lang, button, true);
+      };
+      clip.addEventListener('playing', () => {
+        if (activeClip !== clip) return;
+        clearTimeout(speechStartTimer);
+        voiceStatus.textContent = baseLanguage === 'ur' ? 'Rahnuma voice · Urdu' : 'Rahnuma voice · English';
+      });
+      clip.addEventListener('ended', finish, {once:true});
+      clip.addEventListener('error', fallback, {once:true});
+      speechStartTimer = setTimeout(() => fallback(), 6000);
+      try { Promise.resolve(clip.play()).catch(fallback); } catch (error) { fallback(error); }
+      return;
+    }
+    if (baseLanguage === 'ur' && !/\p{Script=Arabic}/u.test(text)) {
+      voiceStatus.textContent = 'Urdu audio is unavailable for this reply. Choose Urdu for the next answer.';
+      return;
+    }
+    if (!speaker || !window.SpeechSynthesisUtterance) {
+      voiceStatus.textContent = 'A voice is not available for this reply. Read the reply above.';
+      return;
+    }
     const reply = new window.SpeechSynthesisUtterance(text);
-    reply.lang = lang === 'ur' ? 'ur-PK' : 'en';
-    const prefix = reply.lang.slice(0, 2);
+    reply.lang = baseLanguage === 'ur' ? 'ur-PK' : 'en-PK';
     const all = speaker.getVoices();
-    const matching = all.filter(voice => voiceLocale(voice).split('-')[0] === prefix);
-    const usable = matching.filter(voice => navigator.onLine || voice.localService === true);
-    const selected = usable.find(voice => voice.voiceURI === voicePicker.value)
-      ?? usable.find(voice => voiceLocale(voice) === reply.lang.toLowerCase())
-      ?? usable.find(voice => voice.localService === true)
-      ?? usable[0];
+    const selected = selectVoice(all, baseLanguage, navigator.onLine, preferred);
     if (!navigator.onLine && !selected) {
       voiceStatus.textContent = 'No compatible offline voice is available. Reconnect or install a supported device voice.';
       return;
     }
-    if (lang === 'ur' && all.length && !selected) {
-      voiceStatus.textContent = 'No Urdu voice is available in this browser. Check your device text-to-speech settings.';
+    if (!selected) {
+      voiceStatus.textContent = 'No matching male voice is available for this reply. You can still read it above.';
       return;
     }
-    if (selected) { reply.voice = selected; reply.lang = selected.lang.replaceAll('_','-'); }
-    if (lang === 'ur') reply.rate = 0.9;
+    reply.voice = selected;
+    reply.lang = selected.lang.replaceAll('_','-');
+    if (baseLanguage === 'ur') reply.rate = 0.9;
     const reset = () => {
       if (utterance !== reply) return;
       clearTimeout(speechStartTimer);
@@ -204,7 +260,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     reply.addEventListener('start', () => {
       if (utterance !== reply) return;
       clearTimeout(speechStartTimer);
-      voiceStatus.textContent = selected ? `Speaking: ${selected.name} (${selected.lang})` : `Speaking: browser default (${reply.lang})`;
+      voiceStatus.textContent = `Device voice: ${selected.name} (${selected.lang})`;
     });
     reply.addEventListener('end', () => { if (utterance === reply) voiceStatus.textContent = ''; reset(); });
     reply.addEventListener('error', event => {
@@ -243,6 +299,8 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   const endpoint = dialog.dataset.endpoint;
   const turnstileKey = dialog.dataset.turnstileSitekey;
   let turnstileLoad;
+  // Fixed UI-only codes; never persist a token, prompt, provider payload or request header.
+  const verificationFailure = code => Object.assign(new Error('Browser verification unavailable'), {verificationCode:code});
   function getTurnstile() {
     if (window.turnstile) return Promise.resolve(window.turnstile);
     if (!turnstileLoad) {
@@ -252,7 +310,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         function fail() {
           clearTimeout(timeout);
           script.remove();
-          reject(new Error('Verification unavailable'));
+          reject(verificationFailure('verification-script'));
         }
         script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.async = true;
@@ -271,7 +329,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     return turnstileLoad;
   }
   async function challengeToken(signal) {
-    if (!turnstileKey || !navigator.onLine || !dialog.open) throw new Error('Verification unavailable');
+    if (!turnstileKey || !navigator.onLine || !dialog.open) throw verificationFailure('verification-unavailable');
     const turnstile = await getTurnstile();
     if (!dialog.open) throw new Error('Dialog closed');
     signal.throwIfAborted();
@@ -284,8 +342,9 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     let cancel;
     try {
       return await new Promise((resolve, reject) => {
-        cancel = () => reject(new Error('Verification unavailable'));
-        timeout = setTimeout(cancel, 25000);
+        const rejectCode = code => () => reject(verificationFailure(code));
+        cancel = rejectCode('verification-cancelled');
+        timeout = setTimeout(rejectCode('verification-timeout'), 25000);
         dialog.addEventListener('close', cancel, {once:true});
         signal.addEventListener('abort', cancel, {once:true});
         widget = turnstile.render(container, {
@@ -296,25 +355,25 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
           retry: 'never',
           'response-field': false,
           callback: resolve,
-          'error-callback': cancel,
-          'expired-callback': cancel,
-          'timeout-callback': cancel,
-          'unsupported-callback': cancel
+          'error-callback': rejectCode('verification-provider-error'),
+          'expired-callback': rejectCode('verification-expired'),
+          'timeout-callback': rejectCode('verification-timeout'),
+          'unsupported-callback': rejectCode('verification-unsupported')
         });
       });
     } finally {
       clearTimeout(timeout);
       dialog.removeEventListener('close', cancel);
       if (cancel) signal.removeEventListener('abort', cancel);
-      if (widget !== undefined) turnstile.remove(widget);
+      try { if (widget !== undefined) turnstile.remove(widget); } catch { /* Cleanup must not discard a valid result. */ }
       container.remove();
     }
   }
   let history = [];
   let prior = [];
-  if (endpoint && turnstileKey) document.getElementById('guide-privacy').textContent = 'Questions and up to two recent turns may go to Cloudflare. Avoid sharing personal details.';
+  if (endpoint && turnstileKey) document.getElementById('guide-privacy').textContent = 'Online answers use Cloudflare and may send this question and up to two recent questions. Avoid sharing personal details.';
   const clear = document.getElementById('guide-clear');
-  function replyControls(text, lang) {
+  function replyControls(text, lang, speechText = text) {
     const tools = document.createElement('div');
     tools.className = 'reply-tools';
     const add = (label, drawing, action) => {
@@ -336,13 +395,13 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
         voiceStatus.textContent = 'Could not copy. Select the reply text to copy it.';
       }
     });
-    const reader = speaker && window.SpeechSynthesisUtterance ? add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(text, lang, button)) : null;
+    const reader = (typeof window.Audio === 'function' || (speaker && window.SpeechSynthesisUtterance)) ? add('Read reply aloud', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>', button => readReply(speechText, lang, button)) : null;
     if (tools.childElementCount) log.append(tools);
     return reader;
   }
   let generation = 0;
   let waiting = false;
-  function addMessage(text, lang, visitor = false) {
+  function addMessage(text, lang, visitor = false, speechText = text) {
     const message = document.createElement('p');
     if (visitor) {
       message.className = 'visitor-message';
@@ -354,7 +413,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     }
     message.textContent = text;
     log.append(message);
-    return visitor ? null : replyControls(text, lang);
+    return visitor ? null : replyControls(text, lang, speechText);
   }
   let retryQuestion;
   function cancelResponse() {
@@ -375,10 +434,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
   async function respond(question, retrying = false, voiceLanguage) {
     if (waiting || !question || question.length > 220) return;
     const turn = ++generation;
-    const hasUrdu = /[\u0600-\u06ff]/.test(question);
-    const hasEnglish = /[a-z]{3}/i.test(question);
-    const isRoman = /\b(?:mujy|mujhe|ap|aap|kia|kya|chahye|chahiye|hai|hain|ka|ki|k|liy|batao|bnaty|banwana|kitny)\b/i.test(question);
-    const detected = hasUrdu ? (hasEnglish ? 'both' : 'ur') : isRoman ? 'roman' : 'en';
+    const detected = detectReplyLanguage(question, lastDetected);
     lastDetected = detected;
     const mode = language.value === 'auto' ? detected : language.value;
     stopReading();
@@ -393,49 +449,77 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     if (!retrying) addMessage(question, '', true);
     else while (log.lastElementChild && !log.lastElementChild.classList.contains('visitor-message')) log.lastElementChild.remove();
     scrollBottom();
-    const id = route(question, lastTopic);
+    let id = route(question, lastTopic);
+    const asksForMore = /^(?:tell me more|more details|aur (?:batao|btao)|mazeed batao|مزید بتائیں)[.!?؟۔ ]*$/i.test(question);
+    if (lastTopic && id === lastTopic && asksForMore) {
+      id = ({youtube:'youtube.readiness',chaskabox:'chaskabox.contribution',writing:'writing.sop-contents',
+        documentation:'documentation.inventory',web:'web.mobile',sourcing:'sourcing.recycling',
+        automation:'automation.research',bandagi:'bandagi.design'})[lastTopic] ?? 'clarify';
+    }
     let generated;
     let replyMode = 'local';
-    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && id!=='writing.sop-contents' && id!=='hello' && id!=='chaskabox.catalogue' && id!=='chaskabox.contribution' && !isLocalProfile(id)){
+    let onlineStatus = 'not-requested';
+    // Keep release-critical, exact portfolio tasks deterministic in online mode too.
+    const exactLocalIntent = Object.hasOwn(details,id) || ['hello', 'greeting.salaam', 'writing.sop-contents', 'chaskabox.catalogue', 'chaskabox.contribution',
+      'bio.cv', 'web.writing', 'assistant.identity', 'navigation', 'about.expertise'].includes(id) || isLocalProfile(id);
+    if(endpoint && turnstileKey && navigator.onLine && safe(question.normalize('NFKC')) && !exactLocalIntent){
       waiting=true;
       send.disabled=true;
       stop.hidden = false;
       const controller = new AbortController();
       request = controller;
       replyMode='connection-fallback';
+      let waitingForVerification=true;
       voiceStatus.textContent='Looking up portfolio information…';
       try {
         const token = await challengeToken(controller.signal);
+        waitingForVerification=false;
         if (turn !== generation || !dialog.open) throw new Error('Request cancelled');
         const response=await fetch(endpoint,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Rahnuma-Challenge':token},
           body:JSON.stringify({question,history,prior,language:mode}),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal, AbortSignal.timeout(8500)])});
+        onlineStatus=response.status === 429 ? 'quota-rejected' : response.status === 403 ? 'worker-rejected'
+          : response.status >= 500 ? 'worker-unavailable' : response.ok ? 'invalid-online-response' : 'request-rejected';
         if(response.ok){
           const data=await response.json();
-          if(data?.mode==='fallback')replyMode='server-fallback';
+          if(data?.mode==='fallback'){replyMode='server-fallback';onlineStatus='worker-fallback';}
           if(data?.mode==='generated' && typeof data.answer==='string' && data.answer.length<=650 &&
              Array.isArray(data.sources) && data.sources.length>0 && data.sources.length<=3 &&
              data.sources.every(source=>typeof source==='string'&&getFact(source)!==messages.unknown&&getFact(source).href))generated=data;
         }
-      } catch { /* Local answers remain available without the backend. */ }
+      } catch (error) {
+        if(waitingForVerification) {
+          const code=error?.verificationCode;
+          onlineStatus=typeof code==='string' && /^verification-(script|unavailable|cancelled|timeout|provider-error|expired|unsupported)$/.test(code)
+            ? code : 'verification-error';
+        } else if(onlineStatus==='not-requested') onlineStatus=error?.name==='TimeoutError' ? 'request-timeout' : 'request-network-error';
+      }
       if(turn!==generation)return;
       waiting=false;
       send.disabled=false;
       stop.hidden = true;
       request = undefined;
-      if(generated)replyMode='generated';
+      if(generated){replyMode='generated';onlineStatus='hosted';}
       voiceStatus.textContent = replyMode === 'connection-fallback' ? 'Online answer unavailable. Showing local help.' : '';
-      retry.hidden = replyMode !== 'connection-fallback';
+      retry.hidden = replyMode !== 'connection-fallback' || onlineStatus === 'quota-rejected';
+    }
+    if (generated && lastReply && generated.answer.trim() === lastReply.trim() && question !== history.at(-1)) {
+      generated = undefined;
+      replyMode = 'local';
+      onlineStatus = 'duplicate-replaced';
+      const alternative = getFact(id);
+      if (alternative === messages.unknown || alternative[mode === 'both' ? 'en' : mode] === lastReply) id = 'clarify';
     }
     const answer=getFact(id);
     if(generated)lastTopic=generated.sources[0];
-    else if(answer!==messages.unknown && id!=='hello')lastTopic=id;
+    else if(answer!==messages.unknown && id!=='hello' && id!=='greeting.salaam' && id!=='clarify')lastTopic=id;
     if(replyMode!=='connection-fallback' && safe(question.normalize('NFKC')))history=[...history,question].slice(-2);
     prior=[...new Set((generated?.sources??(lastTopic?[lastTopic]:[]))
-      .filter(id=>!isLocalProfile(id)&&getFact(id).href)
-      .map(id=>id==='chaskabox.contribution'?'chaskabox':id))];
+      .map(baseTopic).filter(id=>id&&!isLocalProfile(id)&&getFact(id).href)
+      .flatMap(id=>({ 'bio.cv':['bio'], 'web.writing':['web','writing'], 'about.expertise':['services'] }[id]??[id]))
+      .filter(id=>Object.hasOwn(facts,id)||['documentation','recruiter','scope'].includes(id)))];
     const languages=mode==='both'?['en','ur']:[mode];
     const spokenParts = [];
-    const appendReply = (text, lang) => spokenParts.push({text, lang, button:addMessage(text, lang)});
+    const appendReply = (text, lang, speechText = spokenText(text,lang)) => spokenParts.push({text:speechText, lang, button:addMessage(text, lang, false, speechText)});
     const sections = generated?.answer_type === 'evidence-selected' && mode === 'both'
       ? generated.answer.split('\n\n').map(entry => entry.split('\n')) : [];
     const bilingual = sections.length > 0 && sections.every(parts => parts.length === 2);
@@ -446,10 +530,11 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
       }
     } else if (generated) {
       appendReply(generated.answer, mode === 'roman' ? 'ur-Latn' : mode === 'both' ? 'en' : mode);
-    } else for(const lang of languages)appendReply(answer[lang],lang==='roman'?'ur-Latn':lang);
+    } else for(const lang of languages)appendReply(answer[lang],lang==='roman'?'ur-Latn':lang,lang==='roman'?answer.ur:answer[lang]);
     const originLabel = document.createElement('span');
     originLabel.className = 'guide-reply-origin';
     originLabel.dataset.mode = replyMode;
+    originLabel.dataset.onlineStatus = onlineStatus;
     originLabel.textContent = ({generated:generated?.answer_type==='evidence-selected'?'AI-selected · verified portfolio facts':'Online answer · portfolio references', 'server-fallback':'Local answer · online request accepted', 'connection-fallback':'Local answer · online service unavailable', local:'Local answer · portfolio knowledge'})[replyMode];
     log.append(originLabel);
     const evidence=generated?generated.sources.map(getFact):[answer,...evidenceFor(id,question)];
@@ -474,11 +559,11 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     }
     lastReply = bilingual ? sections.map(([english]) => english).join(' ')
       : generated?.answer ?? (mode === 'both' ? answer.en : answer[mode]);
-    replyVoice = mode === 'ur' ? 'ur-PK' : 'en';
+    replyVoice = spokenLanguage(mode);
     updateVoices();
     if (voiceLanguage && dialog.open) {
-      const preferred = voiceLanguage.toLowerCase().startsWith('ur') ? 'ur' : 'en';
-      const first = spokenParts.find(part => part.lang === preferred) ?? spokenParts[0];
+      const preferred = spokenLanguage(voiceLanguage);
+      const first = spokenParts.find(part => spokenLanguage(part.lang) === preferred) ?? spokenParts[0];
       if (first) {
         const spoken = spokenParts.filter(part => part.lang === first.lang).map(part => part.text).join('\n\n');
         readReply(spoken, first.lang, first.button);
@@ -501,6 +586,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     field.value = ''; resizeComposer();
     updateContext(); scroll.scrollTop = 0;
     lastTopic = undefined;
+    lastDetected = 'en';
     history = [];
     prior = [];
     lastReply = '';
@@ -534,7 +620,7 @@ import {isLocalProfile, evidenceFor, getFact, messages, route} from './knowledge
     resizeComposer();
   });
   for (const button of dialog.querySelectorAll('[data-topic]')) {
-    button.addEventListener('click', () => { if (button.dataset.topic) respond(button.dataset.topic); });
+    button.addEventListener('click', () => { if (button.dataset.topic) respond(button.dataset.topic, false, autoRead?.checked ? language.value : undefined); });
   }
   document.getElementById('guide-contact').addEventListener('click', () => dialog.close());
   document.getElementById('assistant-open').hidden = false;

@@ -8,6 +8,7 @@ on:
       - review/portfolio-final-integrated
       - review/portfolio-final-android-integrated
       - review/portfolio-final-release-gate
+      - review/portfolio-voice-update-20261219
       - main
 permissions:
   contents: read
@@ -20,11 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/portfolio-audit-fixes.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node assistant/worker.test.mjs
       - run: node assistant/evaluate.mjs
       - run: node tools/hero-cache-acceptance.cjs .
       - run: npm install --no-save --ignore-scripts playwright@1.57.0
       - run: npx playwright install --with-deps chromium
+      - run: node tools/rahnuma-release.cjs
       - run: |
           python3 -m http.server 4173 --bind 127.0.0.1 &
           trap 'kill $!' EXIT
@@ -106,7 +109,7 @@ jobs:
                 const response=await page.goto(base+route);
                 assert.equal(response.status(),200);
                 assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(),0);
-                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-16.portfolio.9');
+                assert.equal(await page.locator('meta[name="pwa-release"]').getAttribute('content'),'2026-12-19.portfolio.14');
                 assert.equal(await page.locator('h1').count(),1);
                 const hrefs=await page.locator('a[href]').evaluateAll(es=>es.map(e=>e.href));
                 for(const href of new Set(hrefs.filter(h=>h.startsWith(base)))){
@@ -177,7 +180,7 @@ jobs:
               await sample.click();
               await page.waitForURL(base+'samples.html#inventory');
               assert.match(await page.locator('#inventory').innerText(),/Inventory field layout/);
-              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-16.portfolio.9'"));
+              assert.ok(fs.readFileSync('sw.js','utf8').includes("const RELEASE = '2026-12-19.portfolio.14'"));
               await verifyInquiry(page,base);
               await context.close();
               const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
