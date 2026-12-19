@@ -1,0 +1,55 @@
+name: Public portfolio release verification (read only)
+on:
+  push:
+    branches: [review/portfolio-live-check-20261219]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify actual HTTPS deployment without AI calls
+        run: |
+          python3 <<'PY'
+          import urllib.request, urllib.parse, re, pathlib, json, hashlib, xml.etree.ElementTree as ET
+          base='https://mirzarameez.com/'
+          expected=re.search(r'<meta name="pwa-release" content="([^"]+)"',pathlib.Path('index.html').read_text()).group(1)
+          results=[]
+          def get(path):
+              url=urllib.parse.urljoin(base,path)
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Portfolio-release-acceptance/1.0','Cache-Control':'no-cache'}),timeout=20) as response:
+                  data=response.read()
+                  assert response.status==200,(path,response.status)
+                  assert urllib.parse.urlsplit(response.url).scheme=='https',path
+                  results.append({'path':path or '/','status':response.status,'type':response.headers.get('Content-Type'),'bytes':len(data),'headers':{k:bool(response.headers.get(k)) for k in ['Content-Security-Policy','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Permissions-Policy','Strict-Transport-Security']}})
+                  return data,response.headers
+          for path in ['','work.html','samples.html','resume.html','privacy.html']:
+              data,_=get(path)
+              html=data.decode('utf-8')
+              assert re.search(r'<meta name="pwa-release" content="([^"]+)"',html).group(1)==expected,path
+              assert not re.search(r'<meta[^>]+name="robots"[^>]+content="[^"]*noindex',html,re.I),path
+              assert 'https://mirzarameez.com/'+path in html,path
+              if not path:
+                  assert 'About Mirza Rameez' in html
+                  assert 'hero-desktop-unified-20261215' in html
+                  assert 'https://github.com/mirzarameezmzg' in html
+          worker,_=get('sw.js')
+          assert ("const RELEASE = '"+expected+"'").encode() in worker
+          sitemap,_=get('sitemap.xml')
+          locations={el.text for el in ET.fromstring(sitemap).iter() if el.tag.endswith('}loc') or el.tag=='loc'}
+          assert {base+p for p in ['','work.html','samples.html','resume.html','privacy.html']}<=locations
+          pdf,_=get('downloads/Mirza-Rameez-CV.pdf')
+          assert pdf.startswith(b'%PDF-')
+          favicon,h=get('favicon.png')
+          assert favicon.startswith(b'\x89PNG\r\n\x1a\n')
+          assert favicon==pathlib.Path('favicon.png').read_bytes()
+          assert 'image/png' in h.get('Content-Type','')
+          assert int.from_bytes(favicon[16:20],'big')==int.from_bytes(favicon[20:24],'big')>=48
+          robots,_=get('robots.txt')
+          assert b'Sitemap:' in robots
+          print(json.dumps({'release':expected,'checks':results,'scope':'public HTTP checks only, no hosted AI or device speech'},indent=2))
+          PY
