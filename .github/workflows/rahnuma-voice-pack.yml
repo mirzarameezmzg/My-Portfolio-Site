@@ -1,0 +1,36 @@
+name: Build Rahnuma follow-up speech
+on:
+  push:
+    branches: [review/rahnuma-speech-pack-20261219]
+permissions:
+  contents: read
+jobs:
+  speech:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'piper-tts==1.4.1' 'imageio-ffmpeg==0.6.0'
+      - name: Render approved static portfolio phrases locally with Piper
+        run: |
+          set -eu
+          mkdir -p /tmp/models
+          for lang in ur/ur_PK/fasih/medium/ur_PK-fasih-medium en/en_US/joe/medium/en_US-joe-medium; do
+            revision=3c9919bec280ce2a6f31a9de5d09108c336ddac1
+            if [[ "$lang" == ur/* ]]; then revision=b4e358ffcb232591bf73a540e70f7de528e4174a; fi
+            for ext in onnx onnx.json; do
+              curl -fsSL --retry 2 --max-time 90 "https://huggingface.co/rhasspy/piper-voices/resolve/$revision/$lang.$ext" -o "/tmp/models/$(basename "$lang").$ext"
+            done
+          done
+          sha256sum /tmp/models/*
+          python tools/render-voice-pack.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rahnuma-audio
+          retention-days: 3
+          path: voice-pack/
